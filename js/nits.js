@@ -203,21 +203,23 @@
   /* ---------- observaciones de campo por tipo de registro (MAYÚSCULAS, formato DX) ---------- */
   const J = G.joinNatural;
   N.obsFor = (type, d) => {
-    const pf = d.PuntoFisico, f = [];
+    const pf = d.PuntoFisico, f = [], L = a => a.join(' | ');
     if (type === 'U') {
       const docs = C.UNC_DOCS.filter(x => d[x[0]] === 'Sí').map(x => x[2]), req = C.UNC_REQ.filter(x => d[x[0]] === 'Sí').map(x => x[2]);
       f.push(`DURANTE LA VISITA SE CARACTERIZA USUARIO NO CLIENTE${pf ? ' ASOCIADO AL PUNTO FÍSICO ' + pf : ''}.`);
       if (d.Estado) f.push(`CONDICIÓN IDENTIFICADA: ${d.Estado}.`);
       if (d.TipoZona || d.TipoMaterial) f.push(`EL PREDIO SE UBICA EN ZONA ${d.TipoZona || 'NO REPORTADA'} Y PRESENTA MATERIALIDAD ${d.TipoMaterial || 'NO REPORTADA'}.`);
+      if (d.Uso) f.push(`USO DEL PREDIO: ${L(d.Uso.split('; '))}.`);
       f.push(d.Habitable ? 'SE EVIDENCIA PREDIO HABITABLE.' : 'NO SE MARCA PREDIO HABITABLE DURANTE EL REGISTRO.');
       if (d.DocPropiedad) f.push(`DOCUMENTO DE SOPORTE REPORTADO: ${d.DocPropiedad}.`);
-      if (docs.length) f.push(`DOCUMENTOS REQUERIDOS: ${J(docs)}.`);
-      if (req.length) f.push(`SEGÚN REVISIÓN DE NORMA TÉCNICA, SE REQUIERE ${J(req)}.`);
+      if (docs.length) f.push(`DOCUMENTOS REQUERIDOS: ${L(docs)}.`);
+      if (req.length) f.push(`SEGÚN REVISIÓN DE NORMA TÉCNICA, SE REQUIERE ${L(req)}.`);
     } else if (type === 'C') {
       const est = d.EstadoMedidor ? d.EstadoMedidor.split('; ').filter(Boolean) : [];
       f.push(`DURANTE LA VISITA SE REGISTRA CLIENTE${pf ? ' ASOCIADO AL PUNTO FÍSICO ' + pf : ''}${d.SerieMedidor ? ', CON MEDIDOR SERIE ' + d.SerieMedidor : ''}.`);
       if (d.MarcaMedidor || d.Fases) f.push(`MEDIDOR ${d.MarcaMedidor || 'SIN MARCA REPORTADA'} DE CONFIGURACIÓN ${d.Fases || 'NO REPORTADA'}.`);
-      if (est.length) f.push(`ESTADO DE MEDIDOR: ${J(est)}.`);
+      if (d.Uso) f.push(`USO DEL PREDIO: ${L(d.Uso.split('; '))}.`);
+      if (est.length) f.push(`ESTADO DE MEDIDOR: ${L(est)}.`);
       if (d.ReqInspeccion === 'Sí') f.push('SE REQUIERE INSPECCIÓN Y/O CAMBIO DEL EQUIPO DE MEDIDA, SEGÚN CONDICIÓN REGISTRADA EN CAMPO.');
       else if (est.length) f.push('NO SE MARCA REQUERIMIENTO DE INSPECCIÓN O CAMBIO AL MOMENTO DEL REGISTRO.');
     } else if (type === 'S') {
@@ -233,9 +235,10 @@
     } else if (type === 'E') {
       f.push(`ESTRUCTURA ${d.TipoNodo || ''} ${d.MaterialNodo || ''} ${d.CaracteristicasNodo || ''}${pf ? ', PUNTO FÍSICO ' + pf : ''}.`.replace(/\s+/g, ' ').replace(' ,', ','));
       if (d.TipoRedBT) f.push(`RED BT ${String(d.TipoRedBT).toUpperCase()}.`);
+      if (d.Novedades) f.push(d.Novedades === C.EST_SIN ? 'ESTRUCTURA SIN NOVEDADES VISIBLES.' : `NOVEDADES DE LA ESTRUCTURA: ${L(d.Novedades.split('; '))}.`);
       if (+d.Luminarias > 0) f.push(`${d.Luminarias} LUMINARIA(S) DE ALUMBRADO PÚBLICO.`);
     }
-    return N.field(f.join(' '));
+    return N.field(f.map(x => x.replace(/\.$/, '')).join(' | '));
   };
   G.nits = N;
 })(window.GS);

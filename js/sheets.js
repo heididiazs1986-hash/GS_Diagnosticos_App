@@ -64,6 +64,7 @@
       title: 'Nuevo CD / transformador', onClose: () => { if (!done) res(null); },
       body: `${field('Código del CD', `<input id="cnC" autocapitalize="characters" autocomplete="off" placeholder="Ej.: E23456TR1">`, 1)}
       <div class="g2">${field('kVA', `<select id="cnK">${opt([...C.KVA, 'N.V.'], '', 'Selecciona…')}</select>`, 1)}${field('Propiedad', `<select id="cnP">${opt(C.CD_PROPIEDAD, 'ENEL')}</select>`)}</div>
+      ${field('Fases del transformador', `<select id="cnF">${opt(C.FASES, '', 'Selecciona…')}</select>`, 1)}
       <p class="muted small" style="margin:0">Solo letras y números en mayúscula. Al guardar, este CD queda activo para registrar estructuras, clientes, UNC y baldíos.</p>`,
       footer: `<button class="btn" data-x2>Cancelar</button><button class="btn primary" id="cnOk">Guardar y registrar</button>`
     });
@@ -71,9 +72,9 @@
     $('[data-x2]', s.el).onclick = () => s.close();
     $('#cnOk', s.el).onclick = () => {
       const code = G.upperCode($('#cnC', s.el).value), kva = $('#cnK', s.el).value;
-      if (!code) return G.toast('Escribe el código del CD'); if (!kva) return G.toast('Elige los kVA');
+      if (!code) return G.toast('Escribe el código del CD'); if (!kva) return G.toast('Elige los kVA'); if (!$('#cnF', s.el).value) return G.toast('Elige las fases del transformador');
       if (v.cds.some(c => c.code === code)) return G.toast('Ese CD ya está en esta visita');
-      const c = G.cdOf(code, kva); c.property = $('#cnP', s.el).value; c.areaId = v.activeAreaId;
+      const c = G.cdOf(code, kva); c.property = $('#cnP', s.el).value; c.fases = $('#cnF', s.el).value; c.areaId = v.activeAreaId;
       G.gps({ timeout: 9000 }).then(r => { c.lat = String(r.lat); c.lon = String(r.lon); c.acc = String(r.acc); A().save(); }).catch(() => { });
       v.cds.push(c); v.activeCdId = c.id; done = true; A().save(); A().refresh(); s.close(true); G.toast(`CD ${code} activo`); res(c);
     };
@@ -95,13 +96,16 @@
     const s = G.sheet({
       title: `Ficha técnica · ${it.code}`,
       body: `<div class="g2">${field('kVA', `<select id="cdK">${opt([...C.KVA, 'N.V.'], it.kva)}</select>`)}${field('Propiedad', `<select id="cdP">${opt(C.CD_PROPIEDAD, it.property)}</select>`)}</div>
+      <div class="g2">${field('Fases', `<select id="cdF">${opt(C.FASES, it.fases || '', 'Selecciona…')}</select>`)}${field('Macromedidor', `<select id="cdMa">${opt(['No', 'Sí'], it.macro || '', 'Selecciona…')}</select>`)}</div>
+      <div id="cdMaW" style="${it.macro === 'Sí' ? '' : 'display:none'}">${cg('macroEstados', 'Estado del macromedidor', C.MACRO_ESTADOS, it.macroEstados)}</div>
       <div class="gps"><span class="dot"></span><div class="grow"><b id="cdGt">${it.lat ? it.lat + ', ' + it.lon : 'Sin ubicación'}</b><small>${it.acc ? '±' + it.acc + ' m' : ''}</small></div><button class="btn sm" id="cdGb">${icon('pin')} Capturar</button></div>
       <div id="cdNits"></div>${groups}
+      ${field('Observación para ForceBeat', `<textarea id="cdFb" rows="7" readonly></textarea><button type="button" class="btn sm" id="cdFbC">${icon('copy')} Copiar</button>`)}
       ${field('Observaciones técnicas', G.dictField('cdObs', it.obs || '', 'Describe la infraestructura con tus palabras…'))}
       ${field('Descripción para el informe (NITS)', G.dictField('cdDesc', it.nitsDescription || '', 'NITS la redacta con lo que marcaste'))}`,
       footer: `<button class="btn danger" id="cdDel">${icon('trash')}</button><button class="btn primary" id="cdOk">Guardar ficha</button>`
     });
-    const read = () => { it.kva = $('#cdK', s.el).value; it.property = $('#cdP', s.el).value; it.obs = $('#cdObs', s.el).value; Object.keys(C.techGroups).forEach(k => it[k] = grab(s.el, k)); };
+    const read = () => { it.kva = $('#cdK', s.el).value; it.property = $('#cdP', s.el).value; it.fases = $('#cdF', s.el).value; it.macro = $('#cdMa', s.el).value; it.macroEstados = it.macro === 'Sí' ? grab(s.el, 'macroEstados') : []; it.obs = $('#cdObs', s.el).value; Object.keys(C.techGroups).forEach(k => it[k] = grab(s.el, k)); };
     const paint = () => {
       read(); const sg = N.suggestState(it); it.suggestedState = sg.state;
       const cur = it.validatedState;
@@ -112,12 +116,14 @@
         ${sg.state && cur !== sg.state ? `<button type="button" class="btn sm tert" data-conf>Confirmar ${sg.state}</button>` : ''}</div>`;
       $$('[data-vs]', s.el).forEach(b => b.onclick = () => { it.validatedState = b.dataset.vs; paint(); });
       const cf = $('[data-conf]', s.el); if (cf) cf.onclick = () => { it.validatedState = sg.state; paint(); };
+      $('#cdMaW', s.el).style.display = it.macro === 'Sí' ? '' : 'none'; $('#cdFb', s.el).value = G.exp.cdObs(v, it, A().recs());
       if (!descEdited) { genDesc = N.describeInfra(it); $('#cdDesc', s.el).value = genDesc; }
     };
-    s.el.addEventListener('change', e => { if (e.target.dataset.g || e.target.id === 'cdP' || e.target.id === 'cdK') paint(); });
+    s.el.addEventListener('change', e => { if (e.target.dataset.g || e.target.id === 'cdP' || e.target.id === 'cdK' || e.target.id === 'cdF' || e.target.id === 'cdMa') paint(); });
     $('#cdObs', s.el).addEventListener('input', () => { if (!descEdited) paint(); });
     $('#cdDesc', s.el).addEventListener('input', () => { descEdited = true; });
     $('#cdGb', s.el).onclick = async () => { $('#cdGt').textContent = 'Buscando señal…'; try { const r = await G.gps({ timeout: 10000 }); Object.assign(it, { lat: String(r.lat), lon: String(r.lon), acc: String(r.acc) }); $('#cdGt').textContent = `${it.lat}, ${it.lon}`; } catch (e) { G.toast(e.message); $('#cdGt').textContent = it.lat || 'Sin ubicación'; } };
+    $('#cdFbC', s.el).onclick = async () => { const t = $('#cdFb', s.el).value; try { await navigator.clipboard.writeText(t); } catch { const ta = $('#cdFb', s.el); ta.removeAttribute('readonly'); ta.select(); document.execCommand('copy'); ta.setAttribute('readonly', ''); } G.toast('Observación copiada'); };
     paint();
     $('#cdDel', s.el).onclick = async () => {
       const n = A().recs().filter(r => r.Transformador === c.code).length;
@@ -157,6 +163,7 @@
     const s = G.sheet({
       title: isNew ? 'Nuevo hallazgo' : 'Editar hallazgo',
       body: `${field('Sector', `<select id="fiA">${v.areas.map(x => `<option value="${x.id}" ${x.id === it.areaId ? 'selected' : ''}>${esc(areaLabel(x))}</option>`).join('')}</select>`)}
+      ${field('CD (opcional)', `<select id="fiC"><option value="">Todo el sector</option>${[...v.cds].sort((x, y) => x.code.localeCompare(y.code, 'es', { numeric: true })).map(x => `<option value="${x.id}" ${x.id === it.cdId ? 'selected' : ''}>${esc(x.code)}</option>`).join('')}</select>`)}
       ${field('Lo que observaste o te dijeron', G.dictField('fiO', it.obs, 'Escribe o dicta…'))}<div class="sugs" id="fiSg"></div>
       <div class="field"><label class="l">Fotos</label><div class="g2" id="fiPh">${phs()}</div><button type="button" class="btn block" id="fiAdd">${icon('camera')} Agregar foto</button></div>
       <div class="nits"><div class="h">${icon('spark')} NITS · clasificación y redacción</div><div class="radios" id="fiCat" role="radiogroup" aria-label="Clasificación"></div>${G.dictField('fiT', it.nitsText, 'El texto del informe aparece aquí; puedes editarlo')}<span class="muted small">Si lo corriges, NITS aprende cómo redactas.</span></div>
@@ -189,7 +196,7 @@
     if ($('#fiDel', s.el)) $('#fiDel', s.el).onclick = async () => { if (await G.confirmBox('¿Eliminar este hallazgo?', { danger: true, ok: 'Eliminar' })) { v.findings = v.findings.filter(x => x.id !== f.id); A().save(); A().refresh(); s.close(true); } };
     $('#fiOk', s.el).onclick = () => {
       it.obs = O.value.trim(); if (!it.obs && !it.photos.length) return G.toast('Escribe lo observado o agrega una foto');
-      const ar = v.areas.find(x => x.id === $('#fiA', s.el).value); it.areaId = ar?.id || ''; it.areaLabel = areaLabel(ar);
+      const ar = v.areas.find(x => x.id === $('#fiA', s.el).value); it.areaId = ar?.id || ''; it.areaLabel = areaLabel(ar); it.cdId = $('#fiC', s.el).value;
       const final = T.value.trim() || N.narrate(it.obs, it.category); it.nitsText = final; it.textEdited = edited; it.catChosen = chosen;
       N.learnCategory(it.obs, it.category, predicted); if (edited && gen && final !== gen) N.learnText('hallazgo', gen, final); else N.learnPhrases(it.obs);
       if (isNew) v.findings.push(it); else Object.assign(f, it);
