@@ -108,7 +108,11 @@ input[readonly]{background:var(--surface-2);color:var(--ink-2)}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .stack{display:flex;flex-direction:column;gap:12px}
 @media(max-width:380px){.g2,.g3{grid-template-columns:1fr}}
-.checks{display:grid;grid-template-columns:1fr;gap:6px}
+.checks,.checks.c2{display:flex;flex-wrap:wrap;gap:6px}
+.checks .chk,.checks.c2 .chk{min-height:36px;padding:6px 12px;border-radius:14px;font-size:13.5px;gap:0;flex:0 1 auto;max-width:100%;position:relative}
+.checks .chk input{position:absolute;opacity:0;width:0;height:0;pointer-events:none;border:0}
+.checks .chk:has(input:checked){background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.checks.old{display:grid}
 .checks.c2{grid-template-columns:1fr 1fr}
 @media(max-width:330px){.checks.c2{grid-template-columns:1fr}}
 .checks.c2 .chk{padding:7px 10px;font-size:13.5px;gap:8px;min-height:44px}

@@ -93,19 +93,18 @@
   SH.cd = (c) => {
     const v = A().visit(); const it = JSON.parse(JSON.stringify(c)); let descEdited = !!it.descEdited, genDesc = '';
     const pf0 = (A().recs().filter(x => x.type === 'E' && x.Transformador === it.code).sort((x, y) => (x.createdAt || '').localeCompare(y.createdAt || ''))[0] || {}).PuntoFisico;
-    const groups = Object.entries(C.techGroups).map(([k, g]) => cg(k, g.title, g.items, it[k])).join('');
     const s = G.sheet({
       title: `Ficha técnica · ${it.code}`,
       body: `${field('Punto físico vinculado', `<input id="cdPf" readonly value="${esc(pf0 || 'Sin estructuras')}">`)}<div class="g2">${field('kVA', `<select id="cdK">${opt([...C.KVA, 'N.V.'], it.kva)}</select>`)}${field('Propiedad', `<select id="cdP">${opt(C.CD_PROPIEDAD, it.property)}</select>`)}</div>
       <div class="g2">${field('Fases', `<select id="cdF">${opt(C.FASES, it.fases || '', 'Selecciona…')}</select>`)}</div>
       <div class="gps"><span class="dot"></span><div class="grow"><b id="cdGt">${it.lat ? it.lat + ', ' + it.lon : 'Sin ubicación'}</b><small>${it.acc ? '±' + it.acc + ' m' : ''}</small></div><button class="btn sm" id="cdGb">${icon('pin')} Capturar</button></div>
-      <div id="cdNits"></div>${groups}
+      <div id="cdNits"></div>
       ${field('Observaciones técnicas', G.dictField('cdObs', it.obs || '', 'Describe la infraestructura con tus palabras…'))}
       ${field('Observación para ForceBeat', `<textarea id="cdFb" rows="7" readonly></textarea><button type="button" class="btn sm" id="cdFbC">${icon('copy')} Copiar</button>`)}
       ${field('Descripción para el informe (NITS)', G.dictField('cdDesc', it.nitsDescription || '', 'NITS la redacta con lo que marcaste'))}`,
       footer: `<button class="btn danger" id="cdDel">${icon('trash')}</button><button class="btn primary" id="cdOk">Guardar ficha</button>`
     });
-    const read = () => { it.kva = $('#cdK', s.el).value; it.property = $('#cdP', s.el).value; it.fases = $('#cdF', s.el).value; it.obs = $('#cdObs', s.el).value; Object.keys(C.techGroups).forEach(k => it[k] = grab(s.el, k)); };
+    const read = () => { it.kva = $('#cdK', s.el).value; it.property = $('#cdP', s.el).value; it.fases = $('#cdF', s.el).value; it.obs = $('#cdObs', s.el).value; };
     const paint = () => {
       read(); const sg = N.suggestState(it); it.suggestedState = sg.state;
       const cur = it.validatedState;

@@ -186,7 +186,7 @@
   }
   async function delRec(id) {
     const r = S.recs.find(x => x.id === id); if (!r) return;
-    if (await G.confirmBox(`¿Eliminar este registro (${R.TYPES[r.type].name}${r.item ? ' ítem ' + r.item : ''})?${r.exportado ? '\nYa fue exportado.' : ''}`, { danger: true, ok: 'Eliminar' })) { await db.del('records', id); await A.refresh(); G.toast('Registro eliminado'); }
+    if (await G.confirmBox(`¿Eliminar este registro (${R.TYPES[r.type].name}${r.item ? ' ítem ' + r.item : ''})?${r.exportado ? '\nYa fue exportado.' : ''}`, { danger: true, ok: 'Eliminar' })) { await db.del('records', id); if (r.type === 'E') await R.syncCd(r.Transformador); await A.refresh(); G.toast('Registro eliminado'); }
   }
 
   /* ---- exportar un sector: OS obligatorias → Excel + ZIP → confirmar recibido → limpiar ---- */

@@ -114,13 +114,14 @@
   /* ---------- estado del CD con razones ---------- */
   const CRIT = ['Fugas de aceite', 'Ruido anormal', 'Conductores deteriorados', 'Riesgo de contacto', 'Requiere mantenimiento correctivo', 'Requiere reemplazo', 'Base socavada', 'Construcción artesanal'];
   const MED = ['Requiere mantenimiento preventivo', 'Empalmes visibles', 'Flecha excesiva', 'Baja altura', 'Vegetación cercana', 'Cruce por predios privados', 'Construcción parcialmente normalizada', 'Requiere extensión BT', 'Requiere normalización', 'Inclinados', 'Fisuras', 'Corrosión'];
+  const CRITRE = /fuga|fractura|rotura|perforaci|sobrecalent|sin sistema de puesta|ausente|interrump|acero de refuerzo expuesto|avanzada|profunda|rota|roto/i, C_SIN = G.C.EST_SIN, ESTALL = [...G.C.EST_CD, ...G.C.EST_COMUN, ...Object.values(G.C.EST_MAT).flat()];
   const LV = { Favorable: 0, Medio: 1, 'Crítico': 2 }, NM = ['Favorable', 'Medio', 'Crítico'];
   const condsOf = c => [...(c.networkState || []), ...(c.poleState || []), ...(c.transformerState || []), ...(c.construction || []), ...(c.coverage || [])];
   N.suggestState = c => {
     const all = condsOf(c), reasons = []; let lvl = 0;
-    if (!all.length) return { state: '', reasons: ['Marca el estado de redes, postes o transformador para que NITS pueda evaluar.'] };
+    if (!all.length) return { state: '', reasons: ['Registra las novedades de la estructura del CD para que NITS pueda evaluar.'] };
     const learned = N.profile().condState;
-    const lv = x => { let base = CRIT.includes(x) ? 2 : MED.includes(x) ? 1 : 0; const L = learned[x]; if (L) { const tot = L.Favorable + L.Medio + L['Crítico']; if (tot >= 3) { const best = NM.map(s => [s, L[s]]).sort((a, b) => b[1] - a[1])[0]; if (best[1] / tot >= 0.7 && LV[best[0]] !== base) { reasons.push(`Antes ajustaste «${x}» hacia ${best[0]} (${best[1]} de ${tot} veces).`); return LV[best[0]]; } } } return base; };
+    const lv = x => { let base = CRIT.includes(x) || CRITRE.test(x) ? 2 : MED.includes(x) || (x !== C_SIN && ESTALL.includes(x)) ? 1 : 0; const L = learned[x]; if (L) { const tot = L.Favorable + L.Medio + L['Crítico']; if (tot >= 3) { const best = NM.map(s => [s, L[s]]).sort((a, b) => b[1] - a[1])[0]; if (best[1] / tot >= 0.7 && LV[best[0]] !== base) { reasons.push(`Antes ajustaste «${x}» hacia ${best[0]} (${best[1]} de ${tot} veces).`); return LV[best[0]]; } } } return base; };
     const hits = all.map(x => [x, lv(x)]);
     const crit = hits.filter(h => h[1] === 2).map(h => h[0]), med = hits.filter(h => h[1] === 1).map(h => h[0]);
     if (crit.length) { lvl = 2; reasons.unshift('Condición crítica: ' + crit.join(', ') + '.'); }

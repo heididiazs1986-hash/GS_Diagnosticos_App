@@ -21,6 +21,16 @@
     S: r.Motivo || '', B: r.Estado || ''
   })[r.type] || '';
 
+  const CDK = ['mt', 'equipment', 'construction', 'coverage'], split = x => String(x || '').split('; ').filter(Boolean);
+  R.syncCd = async code => {
+    const cd = (G.app?.visit()?.cds || []).find(c => c.code === code); if (!cd) return;
+    const E = (await R.forCd(code, 'E')).filter(r => !r.borrador).sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '')); if (!E.length) return;
+    const e0 = E[0], nvs = r => split(r.Novedades).filter(x => x !== C.EST_SIN);
+    CDK.forEach(k => { if (e0['cd_' + k] !== undefined) cd[k] = split(e0['cd_' + k]); });
+    cd.bt = [...new Set(E.map(r => r.TipoRedBT).filter(Boolean))]; cd.poleType = [...new Set(E.map(r => r.MaterialNodo).filter(Boolean))];
+    cd.transformerState = nvs(e0).filter(x => C.EST_CD.includes(x)); cd.poleState = [...new Set(E.flatMap(r => nvs(r).filter(x => !C.EST_CD.includes(x))))]; cd.networkState = [];
+    G.app.save();
+  };
   R.forCd = async (cd, type) => (await db.all('records')).filter(r => r.Transformador === cd && (!type || r.type === type));
   const pfList = async cd => [...new Set((await R.forCd(cd, 'E')).filter(r => !r.borrador && r.PuntoFisico).map(r => r.PuntoFisico))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
   async function nodeLen(d) {
@@ -89,6 +99,7 @@
         if (type === 'U') ['TipoZona', 'TipoMaterial', 'Direccion'].forEach(k => { if (last[k] && k !== 'Direccion') d[k] = last[k]; });
       }
       if (type === 'E' && !existing) d.Luminarias = '0';
+      if (d.type === 'E' && isCdSt) CDK.forEach(k => { if (d['cd_' + k] === undefined) d['cd_' + k] = ((cd || {})[k] || []).join('; '); });
       if (d.type === 'U') { C.UNC_DOCS.concat(C.UNC_REQ).forEach(x => d[x[0]] = d[x[0]] || 'No'); }
       const applyEstado = () => { const m = (C.PREDIO.find(x => x[0] === d.EstadoPredio) || [])[1]; if (!m) return; d.type = m; d.Motivo = m === 'S' ? d.EstadoPredio : ''; d.Estado = m === 'B' ? d.EstadoPredio : ''; d._obsTouched = false; if (m === 'U') C.UNC_REQ.forEach(x => d[x[0]] = d[x[0]] || 'No'); };
       if (['U', 'S', 'B'].includes(d.type) && !d.EstadoPredio && existing) {
@@ -119,6 +130,7 @@
       let G_wait = false, G_msg = '';
       const photosHtml = () => `<div class="photos">${(d.Fotos || []).map((p, i) => `<div class="ph"><img src="${p.dataURL}" alt="Foto ${i + 1}"><button class="ed" data-pe="${i}" aria-label="Marcar">${icon('pencil')}</button><button data-pr="${i}" aria-label="Quitar">${icon('x')}</button></div>`).join('')}${(d.Fotos || []).length < MAXF ? `<button type="button" class="addph" data-pa>${icon('camera')}</button>` : ''}</div>`;
 
+      const openF = {};
       const body = () => {
         const t = kind(); let h = '';
         h += `<div class="row wrap"><span class="chip p">${icon('zap')} CD ${esc(d.Transformador)}${d.Capacidad_kVA ? ' · ' + esc(d.Capacidad_kVA) + ' kVA' : ''}</span><span class="chip t">${icon('pin')} ${esc([d.Localidad, d.Barrio].filter(Boolean).join(' · ') || 'Sin área')}</span></div>`;
@@ -137,6 +149,7 @@
           if (isCdSt) h += fold('tr', 'Transformador', cks(lTr, 'data-nv', nv), cnt(lTr));
           h += fold('es', 'Estructura', cks(lEst, 'data-nv', nv), cnt(lEst));
           if (isCdSt) {
+            CDK.forEach(k => { const g = C.techGroups[k], cur = split(d['cd_' + k]); h += fold('cd' + k, g.title, cks([...g.items], 'data-cg' + k, cur), cur.length || ''); });
             h += `<div class="field" data-k="Macro"><label class="l">Macro medida <span class="req">*</span></label><div class="seg">${['No', 'Sí'].map(x => `<button type="button" class="${d.Macro === x ? 'on' : ''}" data-mac="${x}">${x === 'Sí' ? 'Tiene macromedidor' : 'No tiene'}</button>`).join('')}</div><div class="hint"></div></div>`;
             if (d.Macro === 'Sí') h += fold('ma', 'Estado del macromedidor', cks([...C.MACRO_ESTADOS].sort(es), 'data-ma', ma), ma.length || '');
           }
@@ -187,7 +200,6 @@
       const root = sh.el;
 
       /* helpers de refresco */
-      const openF = {};
       root.addEventListener('toggle', e => { if (e.target.dataset && e.target.dataset.fold) openF[e.target.dataset.fold] = e.target.open; }, true);
       const rerender = () => { const sc = sh.body.scrollTop; sh.body.innerHTML = body(); G.hydrate(sh.el); wireStatic(); sh.body.scrollTop = sc; refreshObs(); suggest(); };
       const refreshObs = () => {
@@ -269,6 +281,10 @@
           if (t.checked) ms = v2 === C.MACRO_BUENO ? [v2] : [...ms.filter(x => x !== C.MACRO_BUENO), v2]; else ms = ms.filter(x => x !== v2);
           d.MacroEstados = ms.join('; '); rerender();
         }
+        else if (CDK.some(k => t.dataset['cg' + k] !== undefined)) {
+          const k = CDK.find(k => t.dataset['cg' + k] !== undefined), v2 = t.dataset['cg' + k]; let a = split(d['cd_' + k]);
+          a = t.checked ? [...new Set([...a, v2])] : a.filter(x => x !== v2); d['cd_' + k] = a.join('; '); rerender();
+        }
         else if (t.dataset.uso !== undefined) {
           let us = (d.Uso || '').split('; ').filter(Boolean); const v2 = t.dataset.uso;
           us = t.checked ? [...new Set([...us, v2])] : us.filter(x => x !== v2); d.Uso = C.USOS.filter(x => us.includes(x)).join('; '); refreshObs();
@@ -305,7 +321,7 @@
         }
         if (!d.Observaciones && kind() !== 'E') { d._obsTouched = false; refreshObs(); }
         if (d._obsAuto && d._obsAuto !== 'x' && d.Observaciones !== d._obsAuto) N.learnText('obs-' + d.type, d._obsAuto, d.Observaciones);
-        const rec = await R.save(d, { draft: asDraft });
+        const rec = await R.save(d, { draft: asDraft }); if (rec.type === 'E') await R.syncCd(rec.Transformador);
         saved = true; sh.close(true); G.toast(asDraft ? 'Guardado como borrador' : `${R.TYPES[rec.type].name} guardado · ítem ${rec.item}`); resolve(rec); return true;
       }
       /* arranque: GPS automático en registros nuevos y observación inicial */
