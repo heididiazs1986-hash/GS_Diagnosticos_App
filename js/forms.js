@@ -102,7 +102,7 @@
       if (type === 'C' && !d.EstadoMedidor) { d.EstadoMedidor = C.MEDIDOR_BUENO; d.ReqInspeccion = 'No'; }
       if (d.type === 'E' && isCdSt) CDK.forEach(k => { if (d['cd_' + k] === undefined) d['cd_' + k] = ((cd || {})[k] || []).join('; '); });
       if (d.type === 'U') { C.UNC_DOCS.concat(C.UNC_REQ).forEach(x => d[x[0]] = d[x[0]] || 'No'); }
-      const applyEstado = () => { d.type = 'U'; d.Motivo = ''; d.Estado = ''; d.Atiende = ''; d.ServicioDirecto = C.servicioDirecto(d); if (!C.pideDatos(d.EstadoPredio)) d.Nombres = d.Identificacion = d.Contacto = ''; C.UNC_REQ.forEach(x => d[x[0]] = d[x[0]] || 'No'); d._obsTouched = false; };
+      const applyEstado = () => { d.type = 'U'; d.Motivo = ''; d.Estado = ''; d.Atiende = ''; d.ServicioDirecto = C.servicioDirecto(d); if (!C.pideDatos(d.EstadoPredio)) d.Nombres = d.Identificacion = d.Contacto = ''; const ve = C.camposPredio(d.EstadoPredio); if (!ve.poblacion) d.TipoPoblacion = ''; if (!ve.documento) d.DocPropiedad = ''; C.UNC_REQ.forEach(x => d[x[0]] = ve.norma ? d[x[0]] || 'No' : 'No'); d._obsTouched = false; };
       if (['U', 'S', 'B'].includes(d.type)) { // todo predio es UNC
         if (existing) {
           const raw = String(d.EstadoPredio || d.Motivo || d.Estado || '').toLowerCase();
@@ -173,15 +173,15 @@
           if (d.EstadoPredio) {
 
             h += pfField();
-            const full = C.pideDatos(d.EstadoPredio) ? 1 : 0;
+            const full = C.pideDatos(d.EstadoPredio) ? 1 : 0, ve = C.camposPredio(d.EstadoPredio);
             if (full) h += txt('Nombres', 'Nombres', { req: 1, up: 1 }) + `<div class="g2">${txt('Identificacion', 'Identificación', { req: 1, mode: 'numeric' })}${txt('Contacto', 'Contacto', { req: 1, mode: 'tel' })}</div>`;
             if (t === 'U') {
               h += `<div class="g2">${sel('Localidad', 'Localidad', C.LOCALIDADES, { req: 1 })}${fld('Barrio', 'Barrio', `<input data-f="Barrio" list="dlBarrios" value="${esc(d.Barrio || '')}" autocomplete="off" placeholder="Escribe el barrio"><datalist id="dlBarrios">${N.barrios(d.Localidad || '').map(b => `<option value="${esc(b)}">`).join('')}</datalist>`, { req: 1 })}</div>`;
-              h += `<div class="g2">${sel('TipoMaterial', 'Tipo de material', C.TIPO_MATERIAL, { req: full })}${sel('TipoPoblacion', 'Tipo de población', C.TIPO_POBLACION)}</div>`;
-              h += sel('DocPropiedad', 'Documento de propiedad', C.DOC_PROP, { req: full });
+              h += `<div class="g2">${sel('TipoMaterial', 'Tipo de material', C.TIPO_MATERIAL, { req: full })}${ve.poblacion ? sel('TipoPoblacion', 'Tipo de población', C.TIPO_POBLACION) : ''}</div>`;
+              if (ve.documento) h += sel('DocPropiedad', 'Documento de propiedad', C.DOC_PROP, { req: full });
             }
             h += sel('Uso', 'Uso del predio', C.USOS, { req: full });
-            if (t === 'U') h += `<div class="cg"><h4>Según la norma técnica requiere</h4><div class="checks c2">${[...C.UNC_REQ].sort((a, b) => es(a[1], b[1])).map(x => chk(x[0], x[1])).join('')}</div></div>`;
+            if (t === 'U' && ve.norma) h += `<div class="cg"><h4>Según la norma técnica requiere</h4><div class="checks c2">${[...C.UNC_REQ].sort((a, b) => es(a[1], b[1])).map(x => chk(x[0], x[1])).join('')}</div></div>`;
           }
         }
         h += '</div>';

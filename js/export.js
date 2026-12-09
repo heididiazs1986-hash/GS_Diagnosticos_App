@@ -87,12 +87,13 @@
     if (otras.length) cl.push(`OTRAS ESTRUCTURAS CON NOVEDADES: ${L(otras.map(r => `PF ${r.PuntoFisico} (${L(nv(r))})`))}`);
     const redes = [...new Set(E.map(r => r.TipoRedBT).filter(Boolean))];
     if (redes.length) cl.push(`RED AÉREA ${L(redes)}`);
-    const P = [...by('U'), ...by('S'), ...by('B')], CL = by('C'), con = P.filter(r => C.servicioDirecto(r) !== 'NO'), sin = P.filter(r => C.servicioDirecto(r) === 'NO');
+    const P = [...by('U'), ...by('S'), ...by('B')], CL = by('C'), con = P.filter(r => C.servicioDirecto(r) !== 'NO'), bal = P.filter(r => C.grupoPredio(r) === 'baldio'), sin = P.filter(r => C.servicioDirecto(r) === 'NO' && C.grupoPredio(r) !== 'baldio');
     const usos = arr => { const o = C.USOS.map(u => [u, arr.filter(r => (r.Uso || '').split('; ').includes(u)).length]).filter(x => x[1]); return o.length ? ' CON USO ' + L(o.map(([u, n]) => `${u} (${n})`)) : ''; };
     cl.push('SE REALIZA LEVANTAMIENTO DE INFORMACIÓN PARA VERIFICAR LOS USUARIOS NO CLIENTE (UNC)');
     cl.push(`SE EVIDENCIAN SOBRE CIRCUITO BT ${pl(con.length, 'UNC EN SERVICIO DIRECTO', 'UNC EN SERVICIOS DIRECTOS')}${usos(con)}`);
     cl.push(`${pl(CL.length, 'CLIENTE', 'CLIENTES')}${usos(CL)}`);
     cl.push(pl(sin.length, 'UNC SIN SERVICIO DIRECTO', 'UNC SIN SERVICIO DIRECTO'));
+    cl.push(pl(bal.length, 'BALDÍO', 'BALDÍOS'));
     cl.push(`${pl(E.filter(r => r.TipoNodo === 'Nodo MT').length, 'ESTRUCTURA MT', 'ESTRUCTURAS MT')}`);
     cl.push(`${pl(E.filter(r => r.TipoNodo === 'Nodo BT').length, 'ESTRUCTURA BT', 'ESTRUCTURAS BT')}`);
     const hs = (v.findings || []).filter(f => f.cdId ? f.cdId === c.id : (!c.areaId || f.areaId === c.areaId)).map(f => `${f.category ? f.category + ': ' : ''}${String(f.nitsText || f.obs || '').trim().replace(/\.$/, '')}`).filter(x => x.length > 2);
@@ -120,8 +121,12 @@
     sheets.push(sheetXml('CD y OS', HCD, cds.flatMap(c => (X.orders(c).length ? X.orders(c) : ['']).map(os => ({ CD: c.code, OS: os, kVA: c.kva, Propiedad: c.property, 'Estado del CD': c.validatedState || c.suggestedState || '', 'Estr.': by.E.filter(r => r.Transformador === c.code).length, 'Cli.': by.C.filter(r => r.Transformador === c.code).length, UNC: by.U.filter(r => r.Transformador === c.code).length, ...Object.fromEntries(Object.entries(tg).map(([k, g]) => [g.title, join(c[k])])), 'Observaciones técnicas': c.obs || '', Descripción: c.nitsDescription || '' })))));
     sheets.push(sheetXml('Observaciones CD', ['CD', 'Observaciones'], cds.map(c => ({ CD: c.code, Observaciones: X.cdObs(v, c, sec.all) }))));
     for (const t of ['E', 'C']) if (by[t].length) sheets.push(sheetXml(R.TYPES[t].sheet, H[t], by[t].map(ROW[t])));
-    const pred = [...by.U, ...by.S, ...by.B].sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '')).map((r, i) => ({ ...r, _n: i + 1 }));
-    if (pred.length) sheets.push(sheetXml('UNC-Predios', H.P, pred.map(ROW.P)));
+    const pred = [...by.U, ...by.S, ...by.B].sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+    const REQ = ['Para servicio requiere ampliación de redes', '¿Requiere muro?', '¿Requiere uso de arriostre?', 'Acometida', 'Ducto 1" Galv.', 'Celda', 'Interruptor', 'SPT (Tierra)', 'Instalación interna', '¿Requiere medidor?'], SIN_DOC = ['Tipo de población', 'Documento de propiedad'];
+    for (const [g, hoja, fuera] of [['susp', 'Suspensión', SIN_DOC], ['seg', 'Seguimiento', SIN_DOC], ['baldio', 'Baldíos', SIN_DOC.concat(REQ)], ['unc', 'UNC', []]]) {
+      const rows = pred.filter(r => C.grupoPredio(r) === g).map((r, i) => ({ ...r, _n: i + 1 }));
+      if (rows.length) sheets.push(sheetXml(hoja, H.P.filter(h => !fuera.includes(h)), rows.map(ROW.P)));
+    }
     if (finds.length) sheets.push(sheetXml('Hallazgos', ['Categoría', 'Sector', 'Hallazgo', 'Fotos', 'Fecha'], finds.map(f => ({ Categoría: f.category || '', Sector: f.areaLabel || sec.name, Hallazgo: f.nitsText || f.obs || '', Fotos: (f.photos || []).length, Fecha: f.createdAt ? new Date(f.createdAt).toLocaleString('es-CO') : '' }))));
     if (sec.people.length) sheets.push(sheetXml('Contactos', ['Nombre', 'Rol', 'Teléfono', 'Notas'], sec.people.map(p => ({ Nombre: p.name, Rol: p.role, 'Teléfono': p.phone, Notas: p.notes }))));
     if (sec.pends.length) sheets.push(sheetXml('Pendientes', ['Pendiente', 'Responsable', 'Estado', 'Fecha'], sec.pends.map(p => ({ Pendiente: p.text, Responsable: p.responsible, Estado: p.status, Fecha: p.date || '' }))));
