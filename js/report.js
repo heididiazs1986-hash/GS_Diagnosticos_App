@@ -137,7 +137,7 @@
 
     /* ---- página 2: resumen ejecutivo ---- */
     kids.push(H('1', 'Resumen ejecutivo'), P(cap(secs.objective, 520)));
-    kids.push(kpis(d, [['CD evaluados', cds.length], ['Estructuras', st.estructuras], ['Predios UNC', st.unc + st.susp], ['Clientes', st.clients], ['Hallazgos', fnd.length]]));
+    kids.push(kpis(d, [['CD evaluados', cds.length], ['Estructuras', st.estructuras], ['UNC-Predios', st.unc + st.susp + st.baldios], ['Clientes', st.clients], ['Hallazgos', fnd.length]]));
     kids.push(H3('Lo más importante'));
     kids.push(bullet(`Se recorrieron ${cds.length} CD en ${(v.areas || []).length || 1} sector(es) de ${place || 'Bogotá'}, con ${nReg} registros de campo con GPS y fotografía.`));
     kids.push(bullet(fnd.length ? `Se identificaron ${fnd.length} hallazgos${catItems[0] ? `; el más frecuente es «${catItems[0].l}» (${catItems[0].v})` : ''}.` : 'No se registraron hallazgos en esta visita.'));
