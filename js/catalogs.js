@@ -37,7 +37,7 @@
   C.EST_PROTEC = /DPS|cortacircuito|portafusible|protecci/i;
   C.USOS = ['Comercial', 'Industrial', 'Oficial', 'Residencial'];
   C.MACRO_BUENO = 'Macromedidor en buen estado';
-  C.MACRO_ESTADOS = ['Antena ausente', 'Bajantes desconectados de los bornes', 'Bajantes fuera de los TC', 'Bajantes recalentados', 'Cable multiconductor ausente', 'Caja abierta', 'Caja del macromedidor descolgada', 'Equipo sin conexión a SPT', 'Macromedidor en buen estado', 'Macromedidor instalado a más de 2 m de altura', 'Sin TC', 'Visor opaco', 'Visor roto o ausente'];
+  C.MACRO_ESTADOS = ['Sin antena', 'Bajantes desconectados de los bornes', 'Bajantes fuera de los TC\'s', 'Bajantes recalentados', 'Cable multiconductor ausente', 'Caja abierta', 'Caja del macromedidor descolgada', 'Equipo sin conexión al sistema de puesta a tierra', 'Macromedidor en buen estado', 'Macromedidor instalado a más de 2 m de altura', 'Sin TC\'s', 'Visor opaco', 'Visor roto / Sin visor'];
   C.SUSP_MOTIVO = ['Riesgo eléctrico - No se halla quien atienda', 'Usuario se niega a ser vinculado al proceso de legalización'];
   C.BALDIO_ESTADO = ['LOTE BALDÍO, SIN CONSTRUCCIÓN', 'PREDIO EN CONSTRUCCIÓN, INHABITABLE – SIN SERVICIO DIRECTO', 'PREDIO EN CONSTRUCCIÓN, INHABITABLE – CON SERVICIO DIRECTO'];
 
