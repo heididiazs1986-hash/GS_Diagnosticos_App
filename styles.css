@@ -304,3 +304,4 @@ details.card[open]>summary{margin-bottom:10px}
 .nt-visit{display:inline-flex;align-items:center;gap:3px}
 .nt-visit svg.ic{font-size:13px}
 .fold.multi>summary{text-transform:none;letter-spacing:0;font-weight:600;font-size:14px;color:var(--ink);line-height:1.35}
+.checks.compact{gap:4px}.checks.compact .chk{min-height:34px;padding:4px 12px;border-radius:10px}

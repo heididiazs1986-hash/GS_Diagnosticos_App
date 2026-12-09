@@ -181,7 +181,7 @@
               if (ve.documento) h += sel('DocPropiedad', 'Documento de propiedad', C.DOC_PROP, { req: full });
             }
             h += sel('Uso', 'Uso del predio', C.USOS, { req: full });
-            if (t === 'U' && ve.norma) h += `<div class="cg"><h4>Según la norma técnica requiere</h4><div class="checks c2">${[...C.UNC_REQ].sort((a, b) => es(a[1], b[1])).map(x => chk(x[0], x[1])).join('')}</div></div>`;
+            if (t === 'U' && ve.norma) h += `<div class="cg"><h4>Según la norma técnica requiere</h4><div class="checks compact">${[...C.UNC_REQ].sort((a, b) => es(a[1], b[1])).map(x => chk(x[0], x[1])).join('')}</div></div>`;
           }
         }
         h += '</div>';
