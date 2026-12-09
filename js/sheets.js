@@ -124,6 +124,7 @@
     $('#cdGb', s.el).onclick = async () => { $('#cdGt').textContent = 'Buscando señal…'; try { const r = await G.gps({ timeout: 10000 }); Object.assign(it, { lat: String(r.lat), lon: String(r.lon), acc: String(r.acc) }); $('#cdGt').textContent = `${it.lat}, ${it.lon}`; } catch (e) { G.toast(e.message); $('#cdGt').textContent = it.lat || 'Sin ubicación'; } };
     $('#cdFbC', s.el).onclick = async () => { const t = $('#cdFb', s.el).value; try { await navigator.clipboard.writeText(t); } catch { const ta = $('#cdFb', s.el); ta.removeAttribute('readonly'); ta.select(); document.execCommand('copy'); ta.setAttribute('readonly', ''); } G.toast('Observación copiada'); };
     paint();
+    G.rec.syncCd(c.code).then(() => { ['mt', 'equipment', 'construction', 'coverage', 'bt', 'poleType', 'transformerState', 'poleState', 'networkState'].forEach(k => it[k] = c[k] || []); paint(); }).catch(() => { });
     $('#cdDel', s.el).onclick = async () => {
       const n = A().recs().filter(r => r.Transformador === c.code).length;
       if (!await G.confirmBox(n ? `Este CD tiene ${n} registro(s). Si lo eliminas de la visita, los registros se conservan pero quedan sin ficha. ¿Continuar?` : '¿Eliminar este CD?', { danger: true, ok: 'Eliminar' })) return;

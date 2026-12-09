@@ -114,18 +114,28 @@
   /* ---------- estado del CD con razones ---------- */
   const CRIT = ['Fugas de aceite', 'Ruido anormal', 'Conductores deteriorados', 'Riesgo de contacto', 'Requiere mantenimiento correctivo', 'Requiere reemplazo', 'Base socavada', 'Construcción artesanal'];
   const MED = ['Requiere mantenimiento preventivo', 'Empalmes visibles', 'Flecha excesiva', 'Baja altura', 'Vegetación cercana', 'Cruce por predios privados', 'Construcción parcialmente normalizada', 'Requiere extensión BT', 'Requiere normalización', 'Inclinados', 'Fisuras', 'Corrosión'];
-  const CRITRE = /fuga|fractura|rotura|perforaci|sobrecalent|sin sistema de puesta|ausente|interrump|acero de refuerzo expuesto|avanzada|profunda|rota|roto/i, C_SIN = G.C.EST_SIN, ESTALL = [...G.C.EST_CD, ...G.C.EST_COMUN, ...Object.values(G.C.EST_MAT).flat()];
+  const CRITRE = /recalent|desconectad|caja abierta|sin conexi|fuera de los tc|sin tc|fuga|fractura|rotura|perforaci|sobrecalent|sin sistema de puesta|ausente|interrump|acero de refuerzo expuesto|avanzada|profunda|rota|roto/i, C_SIN = G.C.EST_SIN, ESTALL = [...G.C.EST_CD, ...G.C.EST_COMUN, ...Object.values(G.C.EST_MAT).flat(), ...G.C.MACRO_ESTADOS.filter(x => x !== G.C.MACRO_BUENO)];
   const LV = { Favorable: 0, Medio: 1, 'Crítico': 2 }, NM = ['Favorable', 'Medio', 'Crítico'];
-  const condsOf = c => [...(c.networkState || []), ...(c.poleState || []), ...(c.transformerState || []), ...(c.construction || []), ...(c.coverage || [])];
+  const sp = x => String(x || '').split('; ').filter(Boolean);
+  N.cdFacts = c => {
+    const R = (G.app?.recs?.() || []).filter(r => r.Transformador === c.code && !r.borrador), by = t => R.filter(r => r.type === t).sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+    const E = by('E'), e0 = E[0] || {}, nv = r => sp(r.Novedades).filter(x => x !== G.C.EST_SIN);
+    const hall = (G.app?.visit?.()?.findings || []).filter(f => f.cdId && f.cdId === c.id);
+    return { E, e0, nv, U: by('U'), S: by('S'), B: by('B'), Cl: by('C'), macro: e0.Macro || '', macroEst: sp(e0.MacroEstados).filter(x => x !== G.C.MACRO_BUENO), hall };
+  };
+  const condsOf = c => { const f = N.cdFacts(c); return [...new Set([...(c.networkState || []), ...(c.poleState || []), ...(c.transformerState || []), ...(c.construction || []), ...(c.coverage || []), ...f.E.flatMap(f.nv), ...f.macroEst])]; };
   N.suggestState = c => {
     const all = condsOf(c), reasons = []; let lvl = 0;
-    if (!all.length) return { state: '', reasons: ['Registra las novedades de la estructura del CD para que NITS pueda evaluar.'] };
+    if (!all.length && !c.obs) return { state: '', reasons: ['Registra las novedades de la estructura del CD para que NITS pueda evaluar.'] };
     const learned = N.profile().condState;
     const lv = x => { let base = CRIT.includes(x) || CRITRE.test(x) ? 2 : MED.includes(x) || (x !== C_SIN && ESTALL.includes(x)) ? 1 : 0; const L = learned[x]; if (L) { const tot = L.Favorable + L.Medio + L['Crítico']; if (tot >= 3) { const best = NM.map(s => [s, L[s]]).sort((a, b) => b[1] - a[1])[0]; if (best[1] / tot >= 0.7 && LV[best[0]] !== base) { reasons.push(`Antes ajustaste «${x}» hacia ${best[0]} (${best[1]} de ${tot} veces).`); return LV[best[0]]; } } } return base; };
+    const f = N.cdFacts(c), kw = String(c.obs || '').match(CRITRE), seg = f.hall.filter(h => /segur/i.test(h.category || ''));
     const hits = all.map(x => [x, lv(x)]);
     const crit = hits.filter(h => h[1] === 2).map(h => h[0]), med = hits.filter(h => h[1] === 1).map(h => h[0]);
     if (crit.length) { lvl = 2; reasons.unshift('Condición crítica: ' + crit.join(', ') + '.'); }
     if (med.length) { lvl = Math.max(lvl, 1); reasons.push('Requiere seguimiento: ' + med.join(', ') + '.'); }
+    if (kw && !crit.length) { lvl = Math.max(lvl, 1); reasons.push(`En tus observaciones aparece «${kw[0].trim()}».`); }
+    if (seg.length) { lvl = Math.max(lvl, 1); reasons.push(`Hay ${seg.length} hallazgo(s) de seguridad asociado(s) al CD.`); }
     if (c.property && c.property !== 'ENEL') { if (lvl < 1) lvl = 1; reasons.push(`La propiedad del CD es «${c.property}», no ENEL: el máximo posible es Medio.`); if (lvl === 2 && !crit.length) lvl = 1; }
     if (!crit.length && !med.length && (!c.property || c.property === 'ENEL')) reasons.push('Sin condiciones críticas ni de seguimiento marcadas, y la infraestructura es ENEL.');
     return { state: NM[lvl], reasons };
@@ -148,6 +158,11 @@
     if (c.transformerState?.length) parts.push(`el transformador presenta ${listSentence(c.transformerState)}`);
     if (c.construction?.length) parts.push(`la condición constructiva corresponde a ${listSentence(c.construction)}`);
     if (c.coverage?.length) parts.push(`en materia de cobertura e intervención, se identificó ${listSentence(c.coverage)}`);
+    const f = N.cdFacts(c);
+    if (f.macro === 'Sí') parts.push(`cuenta con macromedidor${f.macroEst.length ? ' con ' + listSentence(f.macroEst) : ' en buen estado'}`); else if (f.macro === 'No') parts.push('no cuenta con macromedidor');
+    if (f.E.length) { const mt = f.E.filter(r => r.TipoNodo === 'Nodo MT').length, bt = f.E.filter(r => r.TipoNodo === 'Nodo BT').length; parts.push(`se registraron ${f.E.length} estructuras (${mt} de MT y ${bt} de BT)`); }
+    const nunc = f.U.length + f.S.length; if (nunc || f.Cl.length || f.B.length) parts.push(`en el circuito BT se registraron ${nunc} UNC en ${nunc === 1 ? 'servicio directo' : 'servicios directos'}, ${f.Cl.length} ${f.Cl.length === 1 ? 'cliente' : 'clientes'} y ${f.B.length} ${f.B.length === 1 ? 'baldío' : 'baldíos'}`);
+    if (f.hall.length) parts.push(`se asocian al CD ${f.hall.length} hallazgo(s): ${listSentence(f.hall.map(h => String(h.nitsText || h.obs || '').trim().replace(/\.$/, '')).filter(Boolean))}`);
     let out = parts.map(cap).join('. '); if (c.obs) out += (out ? '. ' : '') + N.improve(c.obs);
     return out ? out.replace(/\bmt\b/gi, 'MT').replace(/\bbt\b/gi, 'BT').replace(/\.?$/, '.') : 'No se registró información técnica suficiente para describir la infraestructura.';
   };
