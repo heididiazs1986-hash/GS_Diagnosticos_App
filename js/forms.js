@@ -34,8 +34,10 @@
   R.validate = async (d, { skipPhotos } = {}) => {
     const er = [], need = (k, label) => { if (!String(d[k] ?? '').trim()) er.push({ k, label, msg: 'Falta ' + label.toLowerCase() }); };
     const t = d.type;
+    let isCdFirst = false;
+    if (t === 'E') { const f0 = (await R.forCd(d.Transformador, 'E')).sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''))[0]; isCdFirst = !f0 || f0.id === d.id; }
     if (!d.Transformador) er.push({ k: 'cd', label: 'CD', msg: 'No hay CD activo' });
-    if (t === 'E') { need('TipoNodo', 'Tipo de nodo'); need('MaterialNodo', 'Material'); need('CaracteristicasNodo', 'Características'); need('PuntoFisico', 'Punto físico'); need('TipoRedBT', 'Tipo de red BT'); need('Novedades', 'Estado de la estructura'); }
+    if (t === 'E') { need('TipoNodo', 'Tipo de nodo'); need('MaterialNodo', 'Material'); need('CaracteristicasNodo', 'Características'); need('PuntoFisico', 'Punto físico'); need('TipoRedBT', 'Tipo de red BT'); need('Novedades', 'Estado de la estructura'); if (isCdFirst) need('Macro', 'Macromedidor'); }
     if (t === 'U') { ['PuntoFisico:Punto físico', 'Nombres:Nombres', 'Identificacion:Identificación', 'Contacto:Contacto', 'Localidad:Localidad', 'Barrio:Barrio', 'Direccion:Dirección', 'TipoZona:Tipo de zona', 'TipoMaterial:Tipo de material', 'Estado:Estado', 'DocPropiedad:Documento de propiedad', 'Uso:Uso del predio'].forEach(x => need(...x.split(':'))); }
     if (t === 'C') { ['PuntoFisico:Punto físico', 'SerieMedidor:Serie del medidor', 'MarcaMedidor:Marca', 'Fases:Fases', 'EstadoMedidor:Estado del medidor', 'Uso:Uso del predio'].forEach(x => need(...x.split(':'))); }
     if (t === 'S') { need('PuntoFisico', 'Punto físico'); need('Motivo', 'Motivo'); }
@@ -117,8 +119,16 @@
           h += sel('CaracteristicasNodo', 'Características', C.CARACT[(d.TipoNodo || '') + '|' + (d.MaterialNodo || '')] || [], { req: 1, hint: d.TipoNodo && d.MaterialNodo ? '' : 'Elige tipo y material primero' });
           h += pfField();
           h += `<div class="g2">${sel('TipoRedBT', 'Tipo de red BT', C.TIPO_RED_BT, { req: 1 })}${txt('Luminarias', 'Luminarias (AP)', { mode: 'numeric' })}</div>`;
-          const nv = (d.Novedades || '').split('; ').filter(Boolean), nvList = [...(isCdSt ? C.EST_CD : []), ...C.EST_COMUN, ...(C.EST_MAT[d.MaterialNodo] || [])].sort(es);
-          h += `<div class="field" data-k="Novedades"><label class="l">Estado de la estructura <span class="req">*</span></label><div class="checks">${[C.EST_SIN, ...nvList].map(x => `<label class="chk"><input type="checkbox" data-nv="${esc(x)}" ${nv.includes(x) ? 'checked' : ''}> <span>${esc(x)}</span></label>`).join('')}</div><div class="hint"></div></div>`;
+          const nv = (d.Novedades || '').split('; ').filter(Boolean), ma = (d.MacroEstados || '').split('; ').filter(Boolean);
+          const cks = (list, attr, cur) => `<div class="checks">${list.map(x => `<label class="chk"><input type="checkbox" ${attr}="${esc(x)}" ${cur.includes(x) ? 'checked' : ''}> <span>${esc(x)}</span></label>`).join('')}</div>`;
+          h += `<div class="field" data-k="Novedades"><label class="l">Estado de la estructura <span class="req">*</span></label>${cks([C.EST_SIN], 'data-nv', nv)}<div class="hint"></div></div>`;
+          if (isCdSt) h += `<div class="cg"><h4>Transformador</h4>${cks([...C.EST_CD].sort(es), 'data-nv', nv)}</div>`;
+          h += `<div class="cg"><h4>Estructura</h4>${cks([...C.EST_COMUN, ...(C.EST_MAT[d.MaterialNodo] || [])].sort(es), 'data-nv', nv)}</div>`;
+          if (isCdSt) {
+            h += `<div class="cg"><h4>Macromedida</h4>${sel('Macro', '¿Tiene macromedidor?', ['No', 'Sí'], { req: 1 })}`;
+            if (d.Macro === 'Sí') h += `<div class="field" data-k="MacroEstados"><label class="l">Estado del macromedidor</label>${cks([...C.MACRO_ESTADOS].sort(es), 'data-ma', ma)}</div>`;
+            h += '</div>';
+          }
         }
         if (t === 'C') {
           h += pfField() + txt('SerieMedidor', 'Serie del medidor', { req: 1, mode: 'numeric' });
@@ -237,6 +247,11 @@
           let es2 = (d.Novedades || '').split('; ').filter(Boolean); const v2 = t.dataset.nv;
           if (t.checked) es2 = v2 === C.EST_SIN ? [v2] : [...es2.filter(x => x !== C.EST_SIN), v2]; else es2 = es2.filter(x => x !== v2);
           d.Novedades = es2.join('; '); rerender();
+        }
+        else if (t.dataset.ma !== undefined) {
+          let ms = (d.MacroEstados || '').split('; ').filter(Boolean); const v2 = t.dataset.ma;
+          if (t.checked) ms = v2 === C.MEDIDOR_BUENO ? [v2] : [...ms.filter(x => x !== C.MEDIDOR_BUENO), v2]; else ms = ms.filter(x => x !== v2);
+          d.MacroEstados = ms.join('; '); rerender();
         }
         else if (t.dataset.uso !== undefined) {
           let us = (d.Uso || '').split('; ').filter(Boolean); const v2 = t.dataset.uso;

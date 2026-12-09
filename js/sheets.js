@@ -96,8 +96,7 @@
     const s = G.sheet({
       title: `Ficha técnica · ${it.code}`,
       body: `<div class="g2">${field('kVA', `<select id="cdK">${opt([...C.KVA, 'N.V.'], it.kva)}</select>`)}${field('Propiedad', `<select id="cdP">${opt(C.CD_PROPIEDAD, it.property)}</select>`)}</div>
-      <div class="g2">${field('Fases', `<select id="cdF">${opt(C.FASES, it.fases || '', 'Selecciona…')}</select>`)}${field('Macromedidor', `<select id="cdMa">${opt(['No', 'Sí'], it.macro || '', 'Selecciona…')}</select>`)}</div>
-      <div id="cdMaW" style="${it.macro === 'Sí' ? '' : 'display:none'}">${cg('macroEstados', 'Estado del macromedidor', C.MACRO_ESTADOS, it.macroEstados)}</div>
+      <div class="g2">${field('Fases', `<select id="cdF">${opt(C.FASES, it.fases || '', 'Selecciona…')}</select>`)}</div>
       <div class="gps"><span class="dot"></span><div class="grow"><b id="cdGt">${it.lat ? it.lat + ', ' + it.lon : 'Sin ubicación'}</b><small>${it.acc ? '±' + it.acc + ' m' : ''}</small></div><button class="btn sm" id="cdGb">${icon('pin')} Capturar</button></div>
       <div id="cdNits"></div>${groups}
       ${field('Observación para ForceBeat', `<textarea id="cdFb" rows="7" readonly></textarea><button type="button" class="btn sm" id="cdFbC">${icon('copy')} Copiar</button>`)}
@@ -105,7 +104,7 @@
       ${field('Descripción para el informe (NITS)', G.dictField('cdDesc', it.nitsDescription || '', 'NITS la redacta con lo que marcaste'))}`,
       footer: `<button class="btn danger" id="cdDel">${icon('trash')}</button><button class="btn primary" id="cdOk">Guardar ficha</button>`
     });
-    const read = () => { it.kva = $('#cdK', s.el).value; it.property = $('#cdP', s.el).value; it.fases = $('#cdF', s.el).value; it.macro = $('#cdMa', s.el).value; it.macroEstados = it.macro === 'Sí' ? grab(s.el, 'macroEstados') : []; it.obs = $('#cdObs', s.el).value; Object.keys(C.techGroups).forEach(k => it[k] = grab(s.el, k)); };
+    const read = () => { it.kva = $('#cdK', s.el).value; it.property = $('#cdP', s.el).value; it.fases = $('#cdF', s.el).value; it.obs = $('#cdObs', s.el).value; Object.keys(C.techGroups).forEach(k => it[k] = grab(s.el, k)); };
     const paint = () => {
       read(); const sg = N.suggestState(it); it.suggestedState = sg.state;
       const cur = it.validatedState;
@@ -116,10 +115,10 @@
         ${sg.state && cur !== sg.state ? `<button type="button" class="btn sm tert" data-conf>Confirmar ${sg.state}</button>` : ''}</div>`;
       $$('[data-vs]', s.el).forEach(b => b.onclick = () => { it.validatedState = b.dataset.vs; paint(); });
       const cf = $('[data-conf]', s.el); if (cf) cf.onclick = () => { it.validatedState = sg.state; paint(); };
-      $('#cdMaW', s.el).style.display = it.macro === 'Sí' ? '' : 'none'; $('#cdFb', s.el).value = G.exp.cdObs(v, it, A().recs());
+      $('#cdFb', s.el).value = G.exp.cdObs(v, it, A().recs());
       if (!descEdited) { genDesc = N.describeInfra(it); $('#cdDesc', s.el).value = genDesc; }
     };
-    s.el.addEventListener('change', e => { if (e.target.dataset.g || e.target.id === 'cdP' || e.target.id === 'cdK' || e.target.id === 'cdF' || e.target.id === 'cdMa') paint(); });
+    s.el.addEventListener('change', e => { if (e.target.dataset.g || e.target.id === 'cdP' || e.target.id === 'cdK' || e.target.id === 'cdF') paint(); });
     $('#cdObs', s.el).addEventListener('input', () => { if (!descEdited) paint(); });
     $('#cdDesc', s.el).addEventListener('input', () => { descEdited = true; });
     $('#cdGb', s.el).onclick = async () => { $('#cdGt').textContent = 'Buscando señal…'; try { const r = await G.gps({ timeout: 10000 }); Object.assign(it, { lat: String(r.lat), lon: String(r.lon), acc: String(r.acc) }); $('#cdGt').textContent = `${it.lat}, ${it.lon}`; } catch (e) { G.toast(e.message); $('#cdGt').textContent = it.lat || 'Sin ubicación'; } };

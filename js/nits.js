@@ -236,6 +236,7 @@
       f.push(`ESTRUCTURA ${d.TipoNodo || ''} ${d.MaterialNodo || ''} ${d.CaracteristicasNodo || ''}${pf ? ', PUNTO FÍSICO ' + pf : ''}.`.replace(/\s+/g, ' ').replace(' ,', ','));
       if (d.TipoRedBT) f.push(`RED BT ${String(d.TipoRedBT).toUpperCase()}.`);
       if (d.Novedades) f.push(d.Novedades === C.EST_SIN ? 'ESTRUCTURA SIN NOVEDADES VISIBLES.' : `NOVEDADES DE LA ESTRUCTURA: ${L(d.Novedades.split('; '))}.`);
+      if (d.Macro) f.push(d.Macro === 'Sí' ? `MACROMEDIDOR INSTALADO${d.MacroEstados ? ' | ESTADO DEL MACROMEDIDOR: ' + L(d.MacroEstados.split('; ')) : ''}` : 'SIN MACROMEDIDOR');
       if (+d.Luminarias > 0) f.push(`${d.Luminarias} LUMINARIA(S) DE ALUMBRADO PÚBLICO.`);
     }
     return N.field(f.map(x => x.replace(/\.$/, '')).join(' | '));

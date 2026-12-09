@@ -72,8 +72,9 @@
     if (E[0]) {
       const n0 = nv(E[0]), prot = n0.filter(x => C.EST_PROTEC.test(x)), est = n0.filter(x => !C.EST_PROTEC.test(x) && x !== C.EST_SIN);
       let t = `INSTALADO EN ESTRUCTURA CON PUNTO FÍSICO ${E[0].PuntoFisico}`;
-      if (c.macro === 'Sí') t += ` CON "MACROMEDIDOR INSTALADO"${(c.macroEstados || []).length ? ' (ESTADO DEL MACROMEDIDOR: ' + L(c.macroEstados) + ')' : ''}`;
-      else if (c.macro === 'No') t += ' SIN MACROMEDIDOR';
+      const mac = E[0].Macro ?? c.macro, mst = (E[0].MacroEstados ? E[0].MacroEstados.split('; ') : c.macroEstados) || [];
+      if (mac === 'Sí') t += ` CON "MACROMEDIDOR INSTALADO"${mst.length ? ' (ESTADO DEL MACROMEDIDOR: ' + L(mst) + ')' : ''}`;
+      else if (mac === 'No') t += ' SIN MACROMEDIDOR';
       cl.push(t);
       if (n0.length) {
         cl.push(est.length ? `ESTRUCTURA CON ${L(est)}` : 'ESTRUCTURA EN BUEN ESTADO');
