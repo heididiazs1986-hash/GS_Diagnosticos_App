@@ -12,7 +12,7 @@
   const MINF = 3, MAXF = 7;
   R.title = r => {
     const pf = r.PuntoFisico ? `PF ${r.PuntoFisico}` : 'Sin punto físico';
-    return ({ E: `${r.PuntoFisico || 'Estructura sin PF'}`, C: `Serie ${r.SerieMedidor || '—'}`, U: `${r.Nombres || 'UNC sin nombre'}`, S: `${pf}`, B: `${pf}` })[r.type] || pf;
+    return ({ E: `${r.PuntoFisico || 'Estructura sin PF'}`, C: `Serie ${r.SerieMedidor || '—'}`, U: `${r.Nombres || pf}`, S: `${pf}`, B: `${pf}` })[r.type] || pf;
   };
   R.summary = r => ({
     E: [r.TipoNodo, r.MaterialNodo, r.CaracteristicasNodo, r.TipoRedBT && `Red ${r.TipoRedBT}`].filter(Boolean).join(' · '),
@@ -38,10 +38,12 @@
     if (t === 'E') { const f0 = (await R.forCd(d.Transformador, 'E')).sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''))[0]; isCdFirst = !f0 || f0.id === d.id; }
     if (!d.Transformador) er.push({ k: 'cd', label: 'CD', msg: 'No hay CD activo' });
     if (t === 'E') { need('TipoNodo', 'Tipo de nodo'); need('MaterialNodo', 'Material'); need('CaracteristicasNodo', 'Características'); need('PuntoFisico', 'Punto físico'); need('TipoRedBT', 'Tipo de red BT'); need('Novedades', 'Estado de la estructura'); if (isCdFirst) need('Macro', 'Macromedidor'); }
-    if (t === 'U') { ['PuntoFisico:Punto físico', 'Nombres:Nombres', 'Identificacion:Identificación', 'Contacto:Contacto', 'Localidad:Localidad', 'Barrio:Barrio', 'Direccion:Dirección', 'TipoZona:Tipo de zona', 'TipoMaterial:Tipo de material', 'Estado:Estado', 'DocPropiedad:Documento de propiedad', 'Uso:Uso del predio'].forEach(x => need(...x.split(':'))); }
-    if (t === 'C') { ['PuntoFisico:Punto físico', 'SerieMedidor:Serie del medidor', 'MarcaMedidor:Marca', 'Fases:Fases', 'EstadoMedidor:Estado del medidor', 'Uso:Uso del predio'].forEach(x => need(...x.split(':'))); }
-    if (t === 'S') { need('PuntoFisico', 'Punto físico'); need('Motivo', 'Motivo'); need('Uso', 'Uso del predio'); }
-    if (t === 'B') { need('PuntoFisico', 'Punto físico'); need('Estado', 'Estado'); }
+    if (t === 'U' || t === 'S' || t === 'B') {
+      need('EstadoPredio', 'Estado del predio'); need('PuntoFisico', 'Punto físico'); need('Atiende', '¿Atiende usuario?');
+      if (d.Atiende === 'Sí') ['Nombres:Nombres', 'Identificacion:Identificación', 'Contacto:Contacto'].forEach(x => need(...x.split(':')));
+      if (t === 'U') ['Localidad:Localidad', 'Barrio:Barrio', 'TipoMaterial:Tipo de material', 'DocPropiedad:Documento de propiedad', 'Uso:Uso del predio'].forEach(x => need(...x.split(':')));
+      if (t === 'S') need('Uso', 'Uso del predio');
+    }
     if (!d.Latitud || !d.Longitud) er.push({ k: 'gps', label: 'Coordenadas', msg: 'Faltan coordenadas GPS' });
     if (!skipPhotos) { const n = (d.Fotos || []).length; if (n < MINF) er.push({ k: 'fotos', label: 'Fotos', msg: `Mínimo ${MINF} fotos (hay ${n})` }); }
     /* duplicados */
@@ -88,6 +90,13 @@
       }
       if (type === 'E' && !existing) d.Luminarias = '0';
       if (d.type === 'U') { C.UNC_DOCS.concat(C.UNC_REQ).forEach(x => d[x[0]] = d[x[0]] || 'No'); }
+      const applyEstado = () => { const m = (C.PREDIO.find(x => x[0] === d.EstadoPredio) || [])[1]; if (!m) return; d.type = m; d.Motivo = m === 'S' ? d.EstadoPredio : ''; d.Estado = m === 'B' ? d.EstadoPredio : ''; d._obsTouched = false; if (m === 'U') C.UNC_REQ.forEach(x => d[x[0]] = d[x[0]] || 'No'); };
+      if (['U', 'S', 'B'].includes(d.type) && !d.EstadoPredio && existing) {
+        const nz = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[–-]/g, ' ').replace(/\s+/g, ' ').trim();
+        const raw = nz(d.type === 'S' ? d.Motivo : d.Estado), P = C.PREDIO.map(x => x[0]);
+        d.EstadoPredio = d.type === 'U' ? 'Predio habitable ocupado' : /se halla/.test(raw) ? P[3] : /se niega/.test(raw) ? P[5] : (P.find(x => nz(x) === raw) || '');
+        d.Atiende = d.Nombres ? 'Sí' : 'No';
+      }
       d._obsTouched = !!existing && !!existing.Observaciones;
       const original = JSON.stringify(d); let pfs = await pfList(d.Transformador); let lenManual = !!existing && !!existing.LongitudNodo; let saved = false;
       const kind = () => d.type;
@@ -140,22 +149,21 @@
           h += `<div class="field" data-k="Uso"><label class="l">Uso del predio <span class="req">*</span></label><div class="checks c2">${C.USOS.map(x => `<label class="chk"><input type="checkbox" data-uso="${x}" ${(d.Uso || '').split('; ').includes(x) ? 'checked' : ''}> <span>${x}</span></label>`).join('')}</div><div class="hint"></div></div>`;
           h += `<div class="row"><span class="chip ${d.ReqInspeccion === 'Sí' ? 'warn' : 'ok'}">${d.ReqInspeccion === 'Sí' ? 'Requiere inspección / cambio' : 'No requiere inspección'}</span></div>`;
         }
-        if ((t === 'U' || t === 'S' || t === 'B') && !existing) h += `<div class="seg">${[['U', 'UNC'], ['S', 'Suspensión'], ['B', 'Baldío']].map(([k, n]) => `<button type="button" class="${t === k ? 'on' : ''}" data-cl="${k}">${n}</button>`).join('')}</div>`;
-        if (t === 'U') {
-          h += pfField() + txt('Nombres', 'Nombres', { req: 1, up: 1 });
-          h += `<div class="g2">${txt('Identificacion', 'Identificación', { req: 1, mode: 'numeric' })}${txt('Contacto', 'Contacto', { req: 1, mode: 'tel' })}</div>`;
-          h += `<div class="g2">${sel('Localidad', 'Localidad', C.LOCALIDADES, { req: 1 })}${fld('Barrio', 'Barrio', `<input data-f="Barrio" list="dlBarrios" value="${esc(d.Barrio || '')}" autocomplete="off" placeholder="Escribe el barrio"><datalist id="dlBarrios">${N.barrios(d.Localidad || '').map(b => `<option value="${esc(b)}">`).join('')}</datalist>`, { req: 1 })}</div>`;
-          h += txt('Direccion', 'Dirección', { req: 1, up: 1, ph: 'Ej.: KR 12 # 34-56 SUR' });
-          h += `<div class="g2">${sel('TipoZona', 'Tipo de zona', C.TIPO_ZONA, { req: 1 })}${sel('TipoMaterial', 'Tipo de material', C.TIPO_MATERIAL, { req: 1 })}</div>`;
-          h += sel('TipoPoblacion', 'Tipo de población', C.TIPO_POBLACION);
-          h += sel('Estado', 'Estado', C.UNC_ESTADO, { req: 1 }) + sel('DocPropiedad', 'Documento de propiedad', C.DOC_PROP, { req: 1 });
-          h += `<div class="field" data-k="Uso"><label class="l">Uso del predio <span class="req">*</span></label><div class="checks c2">${C.USOS.map(x => `<label class="chk"><input type="checkbox" data-uso="${x}" ${(d.Uso || '').split('; ').includes(x) ? 'checked' : ''}> <span>${x}</span></label>`).join('')}</div><div class="hint"></div></div>`;
-          h += `<div class="cg"><h4>Predio</h4><div class="checks">${`<label class="chk"><input type="checkbox" data-hab ${d.Habitable ? 'checked' : ''}> <span>Predio habitable</span></label>`}</div></div>`;
-          h += `<div class="cg"><h4>Documentos</h4><div class="checks c2">${C.UNC_DOCS.map(x => chk(x[0], x[1])).join('')}</div></div>`;
-          h += `<div class="cg"><h4>Según la norma técnica requiere</h4><div class="checks c2">${C.UNC_REQ.map(x => chk(x[0], x[1])).join('')}</div></div>`;
+        if (t === 'U' || t === 'S' || t === 'B') {
+          h += fld('EstadoPredio', 'Estado del predio', `<select data-f="EstadoPredio"><option value="">Selecciona…</option>${C.PREDIO.map(x => x[0]).sort(es).map(x => `<option ${d.EstadoPredio === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`, { req: 1 });
+          if (d.EstadoPredio) {
+            h += `<div class="field" data-k="Atiende"><label class="l">¿Atiende usuario? <span class="req">*</span></label><div class="seg">${['Sí', 'No'].map(x => `<button type="button" class="${d.Atiende === x ? 'on' : ''}" data-at="${x}">${x === 'Sí' ? 'SÍ' : 'NO'}</button>`).join('')}</div><div class="hint"></div></div>`;
+            h += pfField();
+            if (d.Atiende === 'Sí') h += txt('Nombres', 'Nombres', { req: 1, up: 1 }) + `<div class="g2">${txt('Identificacion', 'Identificación', { req: 1, mode: 'numeric' })}${txt('Contacto', 'Contacto', { req: 1, mode: 'tel' })}</div>`;
+            if (t === 'U') {
+              h += `<div class="g2">${sel('Localidad', 'Localidad', C.LOCALIDADES, { req: 1 })}${fld('Barrio', 'Barrio', `<input data-f="Barrio" list="dlBarrios" value="${esc(d.Barrio || '')}" autocomplete="off" placeholder="Escribe el barrio"><datalist id="dlBarrios">${N.barrios(d.Localidad || '').map(b => `<option value="${esc(b)}">`).join('')}</datalist>`, { req: 1 })}</div>`;
+              h += `<div class="g2">${sel('TipoMaterial', 'Tipo de material', C.TIPO_MATERIAL, { req: 1 })}${sel('TipoPoblacion', 'Tipo de población', C.TIPO_POBLACION)}</div>`;
+              h += sel('DocPropiedad', 'Documento de propiedad', C.DOC_PROP, { req: 1 });
+            }
+            if (t !== 'B') h += `<div class="field" data-k="Uso"><label class="l">Uso del predio <span class="req">*</span></label><div class="checks c2">${C.USOS.map(x => `<label class="chk"><input type="checkbox" data-uso="${x}" ${(d.Uso || '').split('; ').includes(x) ? 'checked' : ''}> <span>${x}</span></label>`).join('')}</div><div class="hint"></div></div>`;
+            if (t === 'U') h += `<div class="cg"><h4>Según la norma técnica requiere</h4><div class="checks">${[...C.UNC_REQ].sort((a, b) => es(a[1], b[1])).map(x => chk(x[0], x[1])).join('')}</div></div>`;
+          }
         }
-        if (t === 'S') h += pfField() + sel('Motivo', 'Motivo de suspensión', C.SUSP_MOTIVO, { req: 1 }) + `<div class="field" data-k="Uso"><label class="l">Uso del predio <span class="req">*</span></label><div class="checks c2">${C.USOS.map(x => `<label class="chk"><input type="checkbox" data-uso="${x}" ${(d.Uso || '').split('; ').includes(x) ? 'checked' : ''}> <span>${x}</span></label>`).join('')}</div><div class="hint"></div></div>`;
-        if (t === 'B') h += pfField() + sel('Estado', 'Estado del predio', C.BALDIO_ESTADO, { req: 1 });
         h += '</div>';
         h += `<div class="cg"><h4>Ubicación</h4><div class="stack" id="gpsWrap">${gpsHtml()}</div></div>`;
         if (t !== 'E') h += fld('LongitudNodo', 'Longitud al nodo (m)', `<input data-f="LongitudNodo" inputmode="decimal" value="${esc(d.LongitudNodo || '')}" placeholder="Se calcula con el GPS y el punto físico">`, { hint: 'Distancia a la estructura del punto físico. Puedes corregirla a mano.' });
@@ -168,7 +176,7 @@
 
       const dirty = () => JSON.stringify(d) !== original;
       const sh = G.sheet({
-        title: existing ? `Editar ${R.TYPES[d.type].name.toLowerCase()}` : `Nuevo · ${R.TYPES[d.type].name}`, body: body(), footer: foot,
+        title: ['U', 'S', 'B'].includes(d.type) ? (existing ? 'Editar predio' : 'Nuevo · Predio') : existing ? `Editar ${R.TYPES[d.type].name.toLowerCase()}` : `Nuevo · ${R.TYPES[d.type].name}`, body: body(), footer: foot,
         beforeClose: async () => {
           if (saved || !dirty()) return true;
           const c = await G.choose('Tienes cambios sin guardar', [{ label: 'Guardar como borrador', sub: 'Lo completas después; no se exporta hasta terminarlo', value: 'draft', icon: 'file', primary: true }, { label: 'Descartar', value: 'drop', icon: 'trash' }, { label: 'Seguir editando', value: 'stay', icon: 'pencil' }]);
@@ -211,6 +219,7 @@
         if (el.tagName === 'SELECT') {
           if (k === 'PuntoFisico' && val === '__new') { d.__newPf = true; d.PuntoFisico = ''; return rerender(); }
           setVal(k, val);
+          if (k === 'EstadoPredio') { applyEstado(); return rerender(); }
           if (k === 'TipoNodo' || k === 'MaterialNodo') { const okN = [C.EST_SIN, ...(isCdSt ? C.EST_CD : []), ...C.EST_COMUN, ...(C.EST_MAT[d.MaterialNodo] || [])]; d.Novedades = (d.Novedades || '').split('; ').filter(x => okN.includes(x)).join('; '); const ok = (C.CARACT[(d.TipoNodo || '') + '|' + (d.MaterialNodo || '')] || []); if (!ok.includes(d.CaracteristicasNodo)) d.CaracteristicasNodo = ''; }
           if (k === 'Localidad') { /* sugerencias de barrio */ }
           if (k === 'PuntoFisico') { lenManual = false; recalcLen(); }
@@ -234,6 +243,7 @@
         if (v !== el.value) { el.value = v; d[k] = v; refreshObs(); }
       });
       root.addEventListener('click', async e => {
+        const ab = e.target.closest('[data-at]'); if (ab) { d.Atiende = ab.dataset.at; if (d.Atiende === 'No') d.Nombres = d.Identificacion = d.Contacto = ''; rerender(); return; }
         const mb = e.target.closest('[data-mac]'); if (mb) { d.Macro = mb.dataset.mac; if (d.Macro === 'No') d.MacroEstados = ''; rerender(); return; }
         const t = e.target;
         const cl = t.closest('[data-cl]'); if (cl) { const nt = cl.dataset.cl; if (nt !== d.type) { d.type = nt; if (nt === 'U') C.UNC_DOCS.concat(C.UNC_REQ).forEach(x => d[x[0]] = d[x[0]] || 'No'); d._obsTouched = false; sh.setTitle('Nuevo · ' + R.TYPES[nt].name); rerender(); } return; }

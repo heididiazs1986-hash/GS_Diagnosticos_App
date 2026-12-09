@@ -205,14 +205,13 @@
   N.obsFor = (type, d) => {
     const pf = d.PuntoFisico, f = [], L = a => a.join(' | ');
     if (type === 'U') {
-      const docs = C.UNC_DOCS.filter(x => d[x[0]] === 'Sí').map(x => x[2]), req = C.UNC_REQ.filter(x => d[x[0]] === 'Sí').map(x => x[2]);
+      const req = C.UNC_REQ.filter(x => d[x[0]] === 'Sí').map(x => x[2]);
       f.push(`DURANTE LA VISITA SE CARACTERIZA USUARIO NO CLIENTE${pf ? ' ASOCIADO AL PUNTO FÍSICO ' + pf : ''}.`);
-      if (d.Estado) f.push(`CONDICIÓN IDENTIFICADA: ${d.Estado}.`);
-      if (d.TipoZona || d.TipoMaterial) f.push(`EL PREDIO SE UBICA EN ZONA ${d.TipoZona || 'NO REPORTADA'} Y PRESENTA MATERIALIDAD ${d.TipoMaterial || 'NO REPORTADA'}.`);
+      if (d.EstadoPredio) f.push(`CONDICIÓN IDENTIFICADA: ${d.EstadoPredio}.`);
+      if (d.Atiende) f.push(d.Atiende === 'Sí' ? 'USUARIO ATIENDE LA VISITA.' : 'NO ATIENDE USUARIO.');
+      if (d.TipoMaterial) f.push(`EL PREDIO PRESENTA MATERIALIDAD ${d.TipoMaterial}.`);
       if (d.Uso) f.push(`USO DEL PREDIO: ${L(d.Uso.split('; '))}.`);
-      f.push(d.Habitable ? 'SE EVIDENCIA PREDIO HABITABLE.' : 'NO SE MARCA PREDIO HABITABLE DURANTE EL REGISTRO.');
       if (d.DocPropiedad) f.push(`DOCUMENTO DE SOPORTE REPORTADO: ${d.DocPropiedad}.`);
-      if (docs.length) f.push(`DOCUMENTOS REQUERIDOS: ${L(docs)}.`);
       if (req.length) f.push(`SEGÚN REVISIÓN DE NORMA TÉCNICA, SE REQUIERE ${L(req)}.`);
     } else if (type === 'C') {
       const est = d.EstadoMedidor ? d.EstadoMedidor.split('; ').filter(Boolean) : [];
@@ -225,12 +224,14 @@
     } else if (type === 'S') {
       f.push(`DURANTE LA VISITA SE REGISTRA PREDIO PARA GESTIÓN DE SUSPENSIÓN${pf ? ' ASOCIADO AL PUNTO FÍSICO ' + pf : ''}.`);
       if (d.Motivo) f.push(`MOTIVO REPORTADO: ${d.Motivo}.`);
+      if (d.Atiende) f.push(d.Atiende === 'Sí' ? 'USUARIO ATIENDE LA VISITA.' : 'NO ATIENDE USUARIO.');
       if (d.Uso) f.push(`USO DEL PREDIO: ${L(d.Uso.split('; '))}.`);
       if (d.LongitudNodo) f.push(`LONGITUD APROXIMADA AL NODO AMARRADO: ${d.LongitudNodo} M.`);
       f.push('SE DEJA REGISTRO FOTOGRÁFICO Y GEOREFERENCIADO COMO SOPORTE DE LA GESTIÓN EN CAMPO.');
     } else if (type === 'B') {
       f.push(`DURANTE LA VISITA SE REGISTRA PREDIO BALDÍO O SIN HABITABILIDAD PLENA${pf ? ' ASOCIADO AL PUNTO FÍSICO ' + pf : ''}.`);
       if (d.Estado) f.push(`CONDICIÓN IDENTIFICADA: ${d.Estado}.`);
+      if (d.Atiende) f.push(d.Atiende === 'Sí' ? 'USUARIO ATIENDE LA VISITA.' : 'NO ATIENDE USUARIO.');
       if (d.LongitudNodo) f.push(`LONGITUD APROXIMADA AL NODO AMARRADO: ${d.LongitudNodo} M.`);
       f.push('SE CONSERVA EVIDENCIA FOTOGRÁFICA Y COORDENADA PARA TRAZABILIDAD DEL DIAGNÓSTICO.');
     } else if (type === 'E') {
