@@ -8,7 +8,7 @@
   Rep.stats = (v, recs) => {
     const rs = recs.filter(r => r.visitId === v.id && !r.borrador), per = {};
     (v.cds || []).forEach(c => per[c.code] = { E: 0, C: 0, U: 0, S: 0, B: 0 });
-    rs.forEach(r => { (per[r.Transformador] = per[r.Transformador] || { E: 0, C: 0, U: 0, S: 0, B: 0 })[r.type]++; });
+    rs.forEach(r => { (per[r.Transformador] = per[r.Transformador] || { E: 0, C: 0, U: 0, S: 0, B: 0 })[['U', 'S', 'B'].includes(r.type) ? (G.C.servicioDirecto(r) === 'NO' ? 'B' : 'U') : r.type]++; });
     const t = { estructuras: 0, clients: 0, unc: 0, susp: 0, baldios: 0 };
     Object.values(per).forEach(x => { t.estructuras += x.E; t.clients += x.C; t.unc += x.U; t.susp += x.S; t.baldios += x.B; });
     return { per, ...t, records: rs };
@@ -144,7 +144,7 @@
     const crit = cds.filter(c => stateOf(c) === 'Crítico').length;
     if (cds.length) kids.push(bullet(crit ? `${crit} de ${cds.length} CD en estado crítico: requieren atención prioritaria.` : `Ningún CD quedó en estado crítico (${cnt['Favorable'] || 0} favorables).`));
     kids.push(bullet(`Gestión social: ${v.management?.meeting === 'Sí' ? 'se realizó reunión con la comunidad' : 'sin reunión con la comunidad'}; ${(v.pendings || []).length} pendiente(s) de seguimiento.`));
-    kids.push(img(await chartRow({ title: 'Registros por tipo', kind: 'bars', items: [['Estruct.', st.estructuras], ['UNC', st.unc], ['Clientes', st.clients], ['Susp.', st.susp], ['Baldíos', st.baldios]].map(([l, n]) => ({ l, v: n })) }, { title: 'Estado de los CD', kind: 'donut', items: stateItems }), 672, 202));
+    kids.push(img(await chartRow({ title: 'Registros por tipo', kind: 'bars', items: [['Estruct.', st.estructuras], ['UNC', st.unc + st.susp + st.baldios], ['Clientes', st.clients]].map(([l, n]) => ({ l, v: n })) }, { title: 'Estado de los CD', kind: 'donut', items: stateItems }), 672, 202));
     kids.push(img(await chartRow({ title: 'Hallazgos por categoría', kind: 'hbars', items: catItems }, { title: 'Registros por CD', kind: 'bars', items: perCd }), 672, 202));
 
     /* ---- página 3: infraestructura y territorio ---- */

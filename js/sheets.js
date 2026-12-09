@@ -65,7 +65,7 @@
       body: `${field('Código del CD', `<input id="cnC" autocapitalize="characters" autocomplete="off" placeholder="Ej.: E23456TR1">`, 1)}
       <div class="g2">${field('kVA', `<select id="cnK">${opt([...C.KVA, 'N.V.'], '', 'Selecciona…')}</select>`, 1)}${field('Propiedad', `<select id="cnP">${opt(C.CD_PROPIEDAD, 'ENEL')}</select>`)}</div>
       ${field('Fases del transformador', `<select id="cnF">${opt(C.FASES, '', 'Selecciona…')}</select>`, 1)}
-      <p class="muted small" style="margin:0">Solo letras y números en mayúscula. Al guardar, este CD queda activo para registrar estructuras, clientes, UNC y baldíos.</p>`,
+      <p class="muted small" style="margin:0">Solo letras y números en mayúscula. Al guardar, este CD queda activo para registrar estructuras, clientes y UNC.</p>`,
       footer: `<button class="btn" data-x2>Cancelar</button><button class="btn primary" id="cnOk">Guardar y registrar</button>`
     });
     $('#cnC', s.el).oninput = e => { e.target.value = G.upperCode(e.target.value); };

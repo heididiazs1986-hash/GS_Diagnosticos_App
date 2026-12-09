@@ -5,7 +5,7 @@
   const A = {};
   G.app = A;
   const areaLabel = G.areaLabel;
-  const KIND = { E: ['pole', 'Estructura'], C: ['gauge', 'Cliente'], U: ['home', 'UNC'], S: ['ban', 'Suspensión'], B: ['lot', 'Baldío'], H: ['search', 'Hallazgo'], P: ['user', 'Contacto'], T: ['bell', 'Pendiente'], CD: ['zap', 'CD'], A: ['pin', 'Sector'] };
+  const KIND = { E: ['pole', 'Estructura'], C: ['gauge', 'Cliente'], U: ['home', 'UNC'], S: ['home', 'UNC'], B: ['home', 'UNC'], H: ['search', 'Hallazgo'], P: ['user', 'Contacto'], T: ['bell', 'Pendiente'], CD: ['zap', 'CD'], A: ['pin', 'Sector'] };
 
   /* ---------- estado de la visita ---------- */
   A.visit = () => S.visit; A.recs = () => S.recs;
@@ -168,7 +168,7 @@
     const r = await R.open(type, null, ctx()); if (r) await A.refresh();
   }
   async function quick() {
-    const tiles = [['E', 'pole', 'Estructura', 'Poste o nodo'], ['C', 'gauge', 'Cliente', 'Legalizado'], ['U', 'home', 'Predio', 'UNC, suspensión o baldío'], ['H', 'search', 'Hallazgo', 'Social o territorio'], ['F', 'camera', 'Foto rápida', 'Con nota'], ['P', 'user', 'Contacto', 'Persona'], ['T', 'bell', 'Pendiente', 'Alerta'], ['A', 'pin', 'Sector', 'Nuevo barrio'], ['CD', 'zap', 'Nuevo CD', 'Transformador']];
+    const tiles = [['E', 'pole', 'Estructura', 'Poste o nodo'], ['C', 'gauge', 'Cliente', 'Legalizado'], ['U', 'home', 'Predio', 'UNC'], ['H', 'search', 'Hallazgo', 'Social o territorio'], ['F', 'camera', 'Foto rápida', 'Con nota'], ['P', 'user', 'Contacto', 'Persona'], ['T', 'bell', 'Pendiente', 'Alerta'], ['A', 'pin', 'Sector', 'Nuevo barrio'], ['CD', 'zap', 'Nuevo CD', 'Transformador']];
     const s = G.sheet({ title: '¿Qué encontraste?', body: `<div class="tiles">${[['Territorio', ['H', 'F', 'P', 'T', 'A']], ['Caracterización', ['E', 'C', 'U', 'CD']]].map(([h, ks]) => `<h4 class="tg">${h}</h4>` + ks.map(k => tiles.find(t => t[0] === k)).map(t => `<button class="tile" data-q="${t[0]}">${icon(t[1])}${t[2]}<small>${t[3]}</small></button>`).join('')).join('')}</div>${A.cd() ? `<div class="muted small" style="text-align:center">Registrando en CD <b>${esc(A.cd().code)}</b> · ${esc(A.area()?.name || '')}</div>` : ''}` });
     $$('[data-q]', s.el).forEach(b => b.onclick = async () => {
       const k = b.dataset.q; s.close(true);

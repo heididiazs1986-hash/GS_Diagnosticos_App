@@ -49,10 +49,10 @@
     if (!d.Transformador) er.push({ k: 'cd', label: 'CD', msg: 'No hay CD activo' });
     if (t === 'E') { need('TipoNodo', 'Tipo de nodo'); need('MaterialNodo', 'Material'); need('CaracteristicasNodo', 'Características'); need('PuntoFisico', 'Punto físico'); need('TipoRedBT', 'Tipo de red BT'); need('Novedades', 'Estado de la estructura'); if (isCdFirst) need('Macro', 'Macromedidor'); }
     if (t === 'U' || t === 'S' || t === 'B') {
-      need('EstadoPredio', 'Estado del predio'); need('PuntoFisico', 'Punto físico'); need('Atiende', '¿Atiende usuario?');
-      if (d.Atiende === 'Sí') ['Nombres:Nombres', 'Identificacion:Identificación', 'Contacto:Contacto'].forEach(x => need(...x.split(':')));
-      if (t === 'U') ['Localidad:Localidad', 'Barrio:Barrio', 'TipoMaterial:Tipo de material', 'DocPropiedad:Documento de propiedad', 'Uso:Uso del predio'].forEach(x => need(...x.split(':')));
-      if (t === 'S') need('Uso', 'Uso del predio');
+      need('EstadoPredio', 'Estado del predio'); need('PuntoFisico', 'Punto físico'); need('Localidad', 'Localidad'); need('Barrio', 'Barrio');
+      if (C.pideDatos(d.EstadoPredio)) ['Nombres:Nombres', 'Identificacion:Identificación', 'Contacto:Contacto', 'TipoMaterial:Tipo de material', 'DocPropiedad:Documento de propiedad', 'Uso:Uso del predio'].forEach(x => need(...x.split(':')));
+
+
     }
     if (!d.Latitud || !d.Longitud) er.push({ k: 'gps', label: 'Coordenadas', msg: 'Faltan coordenadas GPS' });
     if (!skipPhotos) { const n = (d.Fotos || []).length; if (n < MINF) er.push({ k: 'fotos', label: 'Fotos', msg: `Mínimo ${MINF} fotos (hay ${n})` }); }
@@ -102,13 +102,16 @@
       if (type === 'C' && !d.EstadoMedidor) { d.EstadoMedidor = C.MEDIDOR_BUENO; d.ReqInspeccion = 'No'; }
       if (d.type === 'E' && isCdSt) CDK.forEach(k => { if (d['cd_' + k] === undefined) d['cd_' + k] = ((cd || {})[k] || []).join('; '); });
       if (d.type === 'U') { C.UNC_DOCS.concat(C.UNC_REQ).forEach(x => d[x[0]] = d[x[0]] || 'No'); }
-      const applyEstado = () => { const m = (C.PREDIO.find(x => x[0] === d.EstadoPredio) || [])[1]; if (!m) return; d.type = m; d.Motivo = m === 'S' ? d.EstadoPredio : ''; d.Estado = m === 'B' ? d.EstadoPredio : ''; d._obsTouched = false; if (m === 'U') C.UNC_REQ.forEach(x => d[x[0]] = d[x[0]] || 'No'); };
-      if (['U', 'S', 'B'].includes(d.type) && !d.EstadoPredio && existing) {
-        const nz = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[–-]/g, ' ').replace(/\s+/g, ' ').trim();
-        const raw = nz(d.type === 'S' ? d.Motivo : d.Estado), P = C.PREDIO.map(x => x[0]);
-        d.EstadoPredio = d.type === 'U' ? 'Predio habitable ocupado' : /se halla/.test(raw) ? P[3] : /se niega/.test(raw) ? P[5] : (P.find(x => nz(x) === raw) || '');
-        d.Atiende = d.Nombres ? 'Sí' : 'No';
+      const applyEstado = () => { d.type = 'U'; d.Motivo = ''; d.Estado = ''; d.Atiende = ''; d.ServicioDirecto = C.servicioDirecto(d); if (!C.pideDatos(d.EstadoPredio)) d.Nombres = d.Identificacion = d.Contacto = ''; C.UNC_REQ.forEach(x => d[x[0]] = d[x[0]] || 'No'); d._obsTouched = false; };
+      if (['U', 'S', 'B'].includes(d.type)) { // todo predio es UNC
+        if (existing) {
+          const raw = String(d.EstadoPredio || d.Motivo || d.Estado || '').toLowerCase();
+          if (!d.EstadoPredio) d.EstadoPredio = d.type === 'U' ? 'Predio habitable ocupado' : /se halla/.test(raw) ? C.PREDIO_CON[1] : /se niega/.test(raw) ? C.PREDIO_CON[3] : C.predioActual(d);
+          d.EstadoPredio = C.predioActual(d);
+        }
+        d.type = 'U'; C.UNC_REQ.forEach(x => d[x[0]] = d[x[0]] || 'No');
       }
+      if (d.type === 'E') CDK.forEach(k => { if (d['cd_' + k] !== undefined) d['cd_' + k] = split(d['cd_' + k]).map(x => x === 'No se identifican' ? 'Ninguno' : x).filter(x => C.techGroups[k].items.includes(x)).join('; '); });
       d._obsTouched = !!existing && !!existing.Observaciones;
       const original = JSON.stringify(d); let pfs = await pfList(d.Transformador); let lenManual = !!existing && !!existing.LongitudNodo; let saved = false;
       const kind = () => d.type;
@@ -150,7 +153,7 @@
           if (isCdSt) h += fold('tr', 'Transformador', cks(lTr, 'data-nv', nv), cnt(lTr));
           h += fold('es', 'Estructura', cks(lEst, 'data-nv', nv), cnt(lEst));
           if (isCdSt) {
-            CDK.forEach(k => { const g = C.techGroups[k], cur = split(d['cd_' + k]); h += fold('cd' + k, g.title, cks([...g.items], 'data-cg' + k, cur), cur.length || ''); });
+            CDK.forEach(k => { const g = C.techGroups[k], cur = split(d['cd_' + k]); h += fold('cd' + k, g.title, cks([...g.items].sort(es), 'data-cg' + k, cur), cur.length || ''); });
             h += `<div class="field" data-k="Macro"><label class="l">Macro medida <span class="req">*</span></label><div class="seg">${['No', 'Sí'].map(x => `<button type="button" class="${d.Macro === x ? 'on' : ''}" data-mac="${x}">${x === 'Sí' ? 'Tiene macromedidor' : 'No tiene'}</button>`).join('')}</div><div class="hint"></div></div>`;
             if (d.Macro === 'Sí') h += fold('ma', 'Estado del macromedidor', cks([...C.MACRO_ESTADOS].sort(es), 'data-ma', ma), ma.length || '');
           }
@@ -164,17 +167,20 @@
           h += `<div class="row"><span class="chip ${d.ReqInspeccion === 'Sí' ? 'warn' : 'ok'}">${d.ReqInspeccion === 'Sí' ? 'Requiere inspección / cambio' : 'No requiere inspección'}</span></div>`;
         }
         if (t === 'U' || t === 'S' || t === 'B') {
-          h += fld('EstadoPredio', 'Estado del predio', `<select data-f="EstadoPredio"><option value="">Selecciona…</option>${C.PREDIO.map(x => x[0]).sort(es).map(x => `<option ${d.EstadoPredio === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`, { req: 1 });
+          const op = x => `<option ${d.EstadoPredio === x ? 'selected' : ''}>${esc(x)}</option>`, grp = (t2, l) => `<optgroup label="${t2}">${l.map(op).join('')}</optgroup>`;
+          const viejo = d.EstadoPredio && !C.PREDIO_CON.concat(C.PREDIO_SIN).includes(d.EstadoPredio) ? op(d.EstadoPredio) : '';
+          h += fld('EstadoPredio', 'Estado del predio', `<select data-f="EstadoPredio"><option value="">Selecciona…</option>${viejo}${grp('UNC con servicio directo', C.PREDIO_CON)}${grp('UNC sin servicio directo', C.PREDIO_SIN)}</select>`, { req: 1 });
           if (d.EstadoPredio) {
-            h += `<div class="field" data-k="Atiende"><label class="l">¿Atiende usuario? <span class="req">*</span></label><div class="seg">${['Sí', 'No'].map(x => `<button type="button" class="${d.Atiende === x ? 'on' : ''}" data-at="${x}">${x === 'Sí' ? 'SÍ' : 'NO'}</button>`).join('')}</div><div class="hint"></div></div>`;
+
             h += pfField();
-            if (d.Atiende === 'Sí') h += txt('Nombres', 'Nombres', { req: 1, up: 1 }) + `<div class="g2">${txt('Identificacion', 'Identificación', { req: 1, mode: 'numeric' })}${txt('Contacto', 'Contacto', { req: 1, mode: 'tel' })}</div>`;
+            const full = C.pideDatos(d.EstadoPredio) ? 1 : 0;
+            if (full) h += txt('Nombres', 'Nombres', { req: 1, up: 1 }) + `<div class="g2">${txt('Identificacion', 'Identificación', { req: 1, mode: 'numeric' })}${txt('Contacto', 'Contacto', { req: 1, mode: 'tel' })}</div>`;
             if (t === 'U') {
               h += `<div class="g2">${sel('Localidad', 'Localidad', C.LOCALIDADES, { req: 1 })}${fld('Barrio', 'Barrio', `<input data-f="Barrio" list="dlBarrios" value="${esc(d.Barrio || '')}" autocomplete="off" placeholder="Escribe el barrio"><datalist id="dlBarrios">${N.barrios(d.Localidad || '').map(b => `<option value="${esc(b)}">`).join('')}</datalist>`, { req: 1 })}</div>`;
-              h += `<div class="g2">${sel('TipoMaterial', 'Tipo de material', C.TIPO_MATERIAL, { req: 1 })}${sel('TipoPoblacion', 'Tipo de población', C.TIPO_POBLACION)}</div>`;
-              h += sel('DocPropiedad', 'Documento de propiedad', C.DOC_PROP, { req: 1 });
+              h += `<div class="g2">${sel('TipoMaterial', 'Tipo de material', C.TIPO_MATERIAL, { req: full })}${sel('TipoPoblacion', 'Tipo de población', C.TIPO_POBLACION)}</div>`;
+              h += sel('DocPropiedad', 'Documento de propiedad', C.DOC_PROP, { req: full });
             }
-            if (t !== 'B') h += sel('Uso', 'Uso del predio', C.USOS, { req: 1 });
+            h += sel('Uso', 'Uso del predio', C.USOS, { req: full });
             if (t === 'U') h += `<div class="cg"><h4>Según la norma técnica requiere</h4><div class="checks c2">${[...C.UNC_REQ].sort((a, b) => es(a[1], b[1])).map(x => chk(x[0], x[1])).join('')}</div></div>`;
           }
         }
@@ -256,7 +262,7 @@
         if (v !== el.value) { el.value = v; d[k] = v; refreshObs(); }
       });
       root.addEventListener('click', async e => {
-        const ab = e.target.closest('[data-at]'); if (ab) { d.Atiende = ab.dataset.at; if (d.Atiende === 'No') d.Nombres = d.Identificacion = d.Contacto = ''; rerender(); return; }
+
         const mb = e.target.closest('[data-mac]'); if (mb) { d.Macro = mb.dataset.mac; if (d.Macro === 'No') d.MacroEstados = ''; rerender(); return; }
         const t = e.target;
         const cl = t.closest('[data-cl]'); if (cl) { const nt = cl.dataset.cl; if (nt !== d.type) { d.type = nt; if (nt === 'U') C.UNC_DOCS.concat(C.UNC_REQ).forEach(x => d[x[0]] = d[x[0]] || 'No'); d._obsTouched = false; sh.setTitle(R.TYPES[nt].name); rerender(); } return; }
@@ -284,7 +290,7 @@
         }
         else if (CDK.some(k => t.dataset['cg' + k] !== undefined)) {
           const k = CDK.find(k => t.dataset['cg' + k] !== undefined), v2 = t.dataset['cg' + k]; let a = split(d['cd_' + k]);
-          a = t.checked ? [...new Set([...a, v2])] : a.filter(x => x !== v2); d['cd_' + k] = a.join('; '); rerender();
+          a = !t.checked ? a.filter(x => x !== v2) : v2 === 'Ninguno' ? [v2] : [...new Set([...a.filter(x => x !== 'Ninguno'), v2])]; d['cd_' + k] = a.join('; '); rerender();
         }
         else if (t.dataset.em !== undefined) {
           let es = (d.EstadoMedidor || '').split('; ').filter(Boolean); const v = t.dataset.em;

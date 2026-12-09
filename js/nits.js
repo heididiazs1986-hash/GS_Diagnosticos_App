@@ -152,7 +152,7 @@
     if (c.mt?.length && !c.mt.includes('No aplica')) parts.push(`La red de media tensión presenta configuración ${listSentence(c.mt.filter(x => !x.startsWith('No ')).map(x => x.replace(/^MT /, '')))}`);
     if (c.bt?.length && !c.bt.includes('No aplica')) parts.push(`la red de baja tensión es ${listSentence(c.bt.filter(x => !x.startsWith('No ')).map(x => x.replace(/^BT /, '')))}`);
     if (c.poleType?.length) parts.push(`se encuentra soportada en postería de ${listSentence(c.poleType)}`);
-    if (c.equipment?.length && !c.equipment.includes('No se identifican')) parts.push(`se identificaron ${listSentence(c.equipment)}`);
+    if (c.equipment?.length && !c.equipment.includes('Ninguno')) parts.push(`se identificaron ${listSentence(c.equipment)}`);
     if (c.networkState?.length) parts.push(`respecto al estado de las redes, se observaron condiciones como ${listSentence(c.networkState)}`);
     if (c.poleState?.length) parts.push(`la postería presenta ${listSentence(c.poleState)}`);
     if (c.transformerState?.length) parts.push(`el transformador presenta ${listSentence(c.transformerState)}`);
@@ -161,7 +161,7 @@
     const f = N.cdFacts(c);
     if (f.macro === 'Sí') parts.push(`cuenta con macromedidor${f.macroEst.length ? ' con ' + listSentence(f.macroEst) : ' en buen estado'}`); else if (f.macro === 'No') parts.push('no cuenta con macromedidor');
     if (f.E.length) { const mt = f.E.filter(r => r.TipoNodo === 'Nodo MT').length, bt = f.E.filter(r => r.TipoNodo === 'Nodo BT').length; parts.push(`se registraron ${f.E.length} estructuras (${mt} de MT y ${bt} de BT)`); }
-    const nunc = f.U.length + f.S.length; if (nunc || f.Cl.length || f.B.length) parts.push(`en el circuito BT se registraron ${nunc} UNC en ${nunc === 1 ? 'servicio directo' : 'servicios directos'}, ${f.Cl.length} ${f.Cl.length === 1 ? 'cliente' : 'clientes'} y ${f.B.length} ${f.B.length === 1 ? 'baldío' : 'baldíos'}`);
+    const P = [...f.U, ...f.S, ...f.B], nsin = P.filter(r => G.C.servicioDirecto(r) === 'NO').length, nunc = P.length - nsin; if (P.length || f.Cl.length) parts.push(`en el circuito BT se registraron ${nunc} UNC en ${nunc === 1 ? 'servicio directo' : 'servicios directos'}, ${f.Cl.length} ${f.Cl.length === 1 ? 'cliente' : 'clientes'} y ${nsin} UNC sin servicio directo`);
     if (f.hall.length) parts.push(`se asocian al CD ${f.hall.length} hallazgo(s): ${listSentence(f.hall.map(h => String(h.nitsText || h.obs || '').trim().replace(/\.$/, '')).filter(Boolean))}`);
     let out = parts.map(cap).join('. '); if (c.obs) out += (out ? '. ' : '') + N.improve(c.obs);
     return out ? out.replace(/\bmt\b/gi, 'MT').replace(/\bbt\b/gi, 'BT').replace(/\.?$/, '.') : 'No se registró información técnica suficiente para describir la infraestructura.';
@@ -199,7 +199,7 @@
   N.conclusion = (v, a) => {
     const states = (v.cds || []).map(c => c.validatedState || c.suggestedState), parts = [];
     if (v.cds?.length) parts.push(`Se identificaron ${v.cds.length} Centro(s) de Distribución, con predominio de clasificación ${mode(states) || 'no evaluada'}`);
-    if (a.unc + a.susp) parts.push(`se registró un universo potencial de ${a.unc + a.susp} usuarios entre UNC y predios para suspensión`);
+    if (a.unc + a.susp) parts.push(`se registró un universo potencial de ${a.unc + a.susp} usuarios UNC en servicio directo`);
     if (a.clients) parts.push(`se caracterizaron ${a.clients} cliente(s) con medidor`);
     if (v.findings?.length) parts.push(`los hallazgos sociales y territoriales se concentraron en ${[...new Set(v.findings.map(f => f.category))].join(', ')}`);
     const open = (v.pendings || []).filter(p => !['Cumplido', 'Cerrado'].includes(p.status)).length;
@@ -224,7 +224,6 @@
       const req = C.UNC_REQ.filter(x => d[x[0]] === 'Sí').map(x => x[2]);
       f.push(`DURANTE LA VISITA SE CARACTERIZA USUARIO NO CLIENTE${pf ? ' ASOCIADO AL PUNTO FÍSICO ' + pf : ''}.`);
       if (d.EstadoPredio) f.push(`CONDICIÓN IDENTIFICADA: ${d.EstadoPredio}.`);
-      if (d.Atiende) f.push(d.Atiende === 'Sí' ? 'USUARIO ATIENDE LA VISITA.' : 'NO ATIENDE USUARIO.');
       if (d.TipoMaterial) f.push(`EL PREDIO PRESENTA MATERIALIDAD ${d.TipoMaterial}.`);
       if (d.Uso) f.push(`USO DEL PREDIO: ${L(d.Uso.split('; '))}.`);
       if (d.DocPropiedad) f.push(`DOCUMENTO DE SOPORTE REPORTADO: ${d.DocPropiedad}.`);
