@@ -120,14 +120,16 @@
           h += pfField();
           h += `<div class="g2">${sel('TipoRedBT', 'Tipo de red BT', C.TIPO_RED_BT, { req: 1 })}${txt('Luminarias', 'Luminarias (AP)', { mode: 'numeric' })}</div>`;
           const nv = (d.Novedades || '').split('; ').filter(Boolean), ma = (d.MacroEstados || '').split('; ').filter(Boolean);
+          const fold = (key, title, inner, cnt) => `<details class="fold" data-fold="${key}" ${openF[key] ? 'open' : ''}><summary>${title}${cnt ? ` <b>${cnt}</b>` : ''}</summary>${inner}</details>`;
           const cks = (list, attr, cur) => `<div class="checks">${list.map(x => `<label class="chk"><input type="checkbox" ${attr}="${esc(x)}" ${cur.includes(x) ? 'checked' : ''}> <span>${esc(x)}</span></label>`).join('')}</div>`;
           h += `<div class="field" data-k="Novedades"><label class="l">Estado de la estructura <span class="req">*</span></label>${cks([C.EST_SIN], 'data-nv', nv)}<div class="hint"></div></div>`;
-          if (isCdSt) h += `<div class="cg"><h4>Transformador</h4>${cks([...C.EST_CD].sort(es), 'data-nv', nv)}</div>`;
-          h += `<div class="cg"><h4>Estructura</h4>${cks([...C.EST_COMUN, ...(C.EST_MAT[d.MaterialNodo] || [])].sort(es), 'data-nv', nv)}</div>`;
+          const cnt = l => { const n = l.filter(x => nv.includes(x)).length; return n || ''; };
+          const lEst = [...C.EST_COMUN, ...(C.EST_MAT[d.MaterialNodo] || [])].sort(es), lTr = [...C.EST_CD].sort(es);
+          if (isCdSt) h += fold('tr', 'Transformador', cks(lTr, 'data-nv', nv), cnt(lTr));
+          h += fold('es', 'Estructura', cks(lEst, 'data-nv', nv), cnt(lEst));
           if (isCdSt) {
-            h += `<div class="cg"><h4>Macromedida</h4>${sel('Macro', '¿Tiene macromedidor?', ['No', 'Sí'], { req: 1 })}`;
-            if (d.Macro === 'Sí') h += `<div class="field" data-k="MacroEstados"><label class="l">Estado del macromedidor</label>${cks([...C.MACRO_ESTADOS].sort(es), 'data-ma', ma)}</div>`;
-            h += '</div>';
+            h += `<div class="field" data-k="Macro"><label class="l">Macro medida <span class="req">*</span></label><div class="seg">${['No', 'Sí'].map(x => `<button type="button" class="${d.Macro === x ? 'on' : ''}" data-mac="${x}">${x === 'Sí' ? 'Tiene macromedidor' : 'No tiene'}</button>`).join('')}</div><div class="hint"></div></div>`;
+            if (d.Macro === 'Sí') h += fold('ma', 'Estado del macromedidor', cks([...C.MACRO_ESTADOS].sort(es), 'data-ma', ma), ma.length || '');
           }
         }
         if (t === 'C') {
@@ -176,6 +178,8 @@
       const root = sh.el;
 
       /* helpers de refresco */
+      const openF = {};
+      root.addEventListener('toggle', e => { if (e.target.dataset && e.target.dataset.fold) openF[e.target.dataset.fold] = e.target.open; }, true);
       const rerender = () => { const sc = sh.body.scrollTop; sh.body.innerHTML = body(); G.hydrate(sh.el); wireStatic(); sh.body.scrollTop = sc; refreshObs(); suggest(); };
       const refreshObs = () => {
         const ta = $('#obsTa', root); if (!ta || d._obsTouched) return;
@@ -229,6 +233,7 @@
         if (v !== el.value) { el.value = v; d[k] = v; refreshObs(); }
       });
       root.addEventListener('click', async e => {
+        const mb = e.target.closest('[data-mac]'); if (mb) { d.Macro = mb.dataset.mac; if (d.Macro === 'No') d.MacroEstados = ''; rerender(); return; }
         const t = e.target;
         const cl = t.closest('[data-cl]'); if (cl) { const nt = cl.dataset.cl; if (nt !== d.type) { d.type = nt; if (nt === 'U') C.UNC_DOCS.concat(C.UNC_REQ).forEach(x => d[x[0]] = d[x[0]] || 'No'); d._obsTouched = false; sh.setTitle('Nuevo · ' + R.TYPES[nt].name); rerender(); } return; }
         if (t.closest('[data-pfback]')) { e.preventDefault(); d.__newPf = false; d.PuntoFisico = ''; return rerender(); }
@@ -250,7 +255,7 @@
         }
         else if (t.dataset.ma !== undefined) {
           let ms = (d.MacroEstados || '').split('; ').filter(Boolean); const v2 = t.dataset.ma;
-          if (t.checked) ms = v2 === C.MEDIDOR_BUENO ? [v2] : [...ms.filter(x => x !== C.MEDIDOR_BUENO), v2]; else ms = ms.filter(x => x !== v2);
+          if (t.checked) ms = v2 === C.MACRO_BUENO ? [v2] : [...ms.filter(x => x !== C.MACRO_BUENO), v2]; else ms = ms.filter(x => x !== v2);
           d.MacroEstados = ms.join('; '); rerender();
         }
         else if (t.dataset.uso !== undefined) {
