@@ -99,6 +99,7 @@
         if (type === 'U') ['TipoZona', 'TipoMaterial', 'Direccion'].forEach(k => { if (last[k] && k !== 'Direccion') d[k] = last[k]; });
       }
       if (type === 'E' && !existing) d.Luminarias = '0';
+      if (type === 'C' && !d.EstadoMedidor) { d.EstadoMedidor = C.MEDIDOR_BUENO; d.ReqInspeccion = 'No'; }
       if (d.type === 'E' && isCdSt) CDK.forEach(k => { if (d['cd_' + k] === undefined) d['cd_' + k] = ((cd || {})[k] || []).join('; '); });
       if (d.type === 'U') { C.UNC_DOCS.concat(C.UNC_REQ).forEach(x => d[x[0]] = d[x[0]] || 'No'); }
       const applyEstado = () => { const m = (C.PREDIO.find(x => x[0] === d.EstadoPredio) || [])[1]; if (!m) return; d.type = m; d.Motivo = m === 'S' ? d.EstadoPredio : ''; d.Estado = m === 'B' ? d.EstadoPredio : ''; d._obsTouched = false; if (m === 'U') C.UNC_REQ.forEach(x => d[x[0]] = d[x[0]] || 'No'); };
@@ -158,8 +159,8 @@
           h += pfField() + txt('SerieMedidor', 'Serie del medidor', { req: 1, mode: 'numeric' });
           h += `<div class="g2">${sel('MarcaMedidor', 'Marca', C.MARCAS, { req: 1 })}${sel('Fases', 'No. de fases', C.FASES, { req: 1 })}</div>`;
           const es = (d.EstadoMedidor || '').split('; ').filter(Boolean);
-          h += `<div class="field" data-k="EstadoMedidor"><label class="l">Estado del medidor <span class="req">*</span></label><div class="checks">${C.MEDIDOR_ESTADOS.map(x => `<label class="chk"><input type="checkbox" data-em="${esc(x)}" ${es.includes(x) ? 'checked' : ''}> <span>${esc(x)}</span></label>`).join('')}</div><div class="hint"></div></div>`;
-          h += `<div class="field" data-k="Uso"><label class="l">Uso del predio <span class="req">*</span></label><div class="checks c2">${C.USOS.map(x => `<label class="chk"><input type="checkbox" data-uso="${x}" ${(d.Uso || '').split('; ').includes(x) ? 'checked' : ''}> <span>${x}</span></label>`).join('')}</div><div class="hint"></div></div>`;
+          h += `<div class="field" data-k="EstadoMedidor"><label class="l">Estado del medidor <span class="req">*</span></label><details class="fold multi" data-fold="em" ${openF.em ? 'open' : ''}><summary>${es.length ? es.map(esc).join(', ') : 'Selecciona…'}</summary><div class="checks">${C.MEDIDOR_ESTADOS.map(x => `<label class="chk"><input type="checkbox" data-em="${esc(x)}" ${es.includes(x) ? 'checked' : ''}> <span>${esc(x)}</span></label>`).join('')}</div></details><div class="hint"></div></div>`;
+          h += sel('Uso', 'Uso del predio', C.USOS, { req: 1 });
           h += `<div class="row"><span class="chip ${d.ReqInspeccion === 'Sí' ? 'warn' : 'ok'}">${d.ReqInspeccion === 'Sí' ? 'Requiere inspección / cambio' : 'No requiere inspección'}</span></div>`;
         }
         if (t === 'U' || t === 'S' || t === 'B') {
@@ -173,8 +174,8 @@
               h += `<div class="g2">${sel('TipoMaterial', 'Tipo de material', C.TIPO_MATERIAL, { req: 1 })}${sel('TipoPoblacion', 'Tipo de población', C.TIPO_POBLACION)}</div>`;
               h += sel('DocPropiedad', 'Documento de propiedad', C.DOC_PROP, { req: 1 });
             }
-            if (t !== 'B') h += `<div class="field" data-k="Uso"><label class="l">Uso del predio <span class="req">*</span></label><div class="checks c2">${C.USOS.map(x => `<label class="chk"><input type="checkbox" data-uso="${x}" ${(d.Uso || '').split('; ').includes(x) ? 'checked' : ''}> <span>${x}</span></label>`).join('')}</div><div class="hint"></div></div>`;
-            if (t === 'U') h += `<div class="cg"><h4>Según la norma técnica requiere</h4><div class="checks">${[...C.UNC_REQ].sort((a, b) => es(a[1], b[1])).map(x => chk(x[0], x[1])).join('')}</div></div>`;
+            if (t !== 'B') h += sel('Uso', 'Uso del predio', C.USOS, { req: 1 });
+            if (t === 'U') h += `<div class="cg"><h4>Según la norma técnica requiere</h4><div class="checks c2">${[...C.UNC_REQ].sort((a, b) => es(a[1], b[1])).map(x => chk(x[0], x[1])).join('')}</div></div>`;
           }
         }
         h += '</div>';
@@ -189,7 +190,7 @@
 
       const dirty = () => JSON.stringify(d) !== original;
       const sh = G.sheet({
-        title: ['U', 'S', 'B'].includes(d.type) ? (existing ? 'Editar predio' : 'Nuevo · Predio') : existing ? `Editar ${R.TYPES[d.type].name.toLowerCase()}` : `Nuevo · ${R.TYPES[d.type].name}`, body: body(), footer: foot,
+        title: ['U', 'S', 'B'].includes(d.type) ? (existing ? 'Editar predio' : 'Predio') : existing ? `Editar ${R.TYPES[d.type].name.toLowerCase()}` : R.TYPES[d.type].name, body: body(), footer: foot,
         beforeClose: async () => {
           if (saved || !dirty()) return true;
           const c = await G.choose('Tienes cambios sin guardar', [{ label: 'Guardar como borrador', sub: 'Lo completas después; no se exporta hasta terminarlo', value: 'draft', icon: 'file', primary: true }, { label: 'Descartar', value: 'drop', icon: 'trash' }, { label: 'Seguir editando', value: 'stay', icon: 'pencil' }]);
@@ -235,7 +236,7 @@
           if (k === 'TipoNodo' || k === 'MaterialNodo') { const okN = [C.EST_SIN, ...(isCdSt ? C.EST_CD : []), ...C.EST_COMUN, ...(C.EST_MAT[d.MaterialNodo] || [])]; d.Novedades = (d.Novedades || '').split('; ').filter(x => okN.includes(x)).join('; '); const ok = (C.CARACT[(d.TipoNodo || '') + '|' + (d.MaterialNodo || '')] || []); if (!ok.includes(d.CaracteristicasNodo)) d.CaracteristicasNodo = ''; }
           if (k === 'Localidad') { /* sugerencias de barrio */ }
           if (k === 'PuntoFisico') { lenManual = false; recalcLen(); }
-          rerender(); return;
+          rerender(); if (k === 'Uso') refreshObs(); return;
         }
         if (k === 'LongitudNodo') { lenManual = true; setVal(k, val.replace(',', '.').replace(/[^\d.]/g, '')); return; }
         if (k === 'Identificacion' || k === 'Contacto' || k === 'SerieMedidor' || k === 'Luminarias') val = G.onlyDigits(val);
@@ -258,7 +259,7 @@
         const ab = e.target.closest('[data-at]'); if (ab) { d.Atiende = ab.dataset.at; if (d.Atiende === 'No') d.Nombres = d.Identificacion = d.Contacto = ''; rerender(); return; }
         const mb = e.target.closest('[data-mac]'); if (mb) { d.Macro = mb.dataset.mac; if (d.Macro === 'No') d.MacroEstados = ''; rerender(); return; }
         const t = e.target;
-        const cl = t.closest('[data-cl]'); if (cl) { const nt = cl.dataset.cl; if (nt !== d.type) { d.type = nt; if (nt === 'U') C.UNC_DOCS.concat(C.UNC_REQ).forEach(x => d[x[0]] = d[x[0]] || 'No'); d._obsTouched = false; sh.setTitle('Nuevo · ' + R.TYPES[nt].name); rerender(); } return; }
+        const cl = t.closest('[data-cl]'); if (cl) { const nt = cl.dataset.cl; if (nt !== d.type) { d.type = nt; if (nt === 'U') C.UNC_DOCS.concat(C.UNC_REQ).forEach(x => d[x[0]] = d[x[0]] || 'No'); d._obsTouched = false; sh.setTitle(R.TYPES[nt].name); rerender(); } return; }
         if (t.closest('[data-pfback]')) { e.preventDefault(); d.__newPf = false; d.PuntoFisico = ''; return rerender(); }
         if (t.closest('#obsAuto')) { d._obsTouched = false; d._obsAuto = ''; kind() === 'E' ? (d._obsAuto = 'x') : 0; refreshObs(); suggest(); return; }
         const pa = t.closest('[data-pa]'); if (pa) return pickPhoto();
@@ -285,13 +286,10 @@
           const k = CDK.find(k => t.dataset['cg' + k] !== undefined), v2 = t.dataset['cg' + k]; let a = split(d['cd_' + k]);
           a = t.checked ? [...new Set([...a, v2])] : a.filter(x => x !== v2); d['cd_' + k] = a.join('; '); rerender();
         }
-        else if (t.dataset.uso !== undefined) {
-          let us = (d.Uso || '').split('; ').filter(Boolean); const v2 = t.dataset.uso;
-          us = t.checked ? [...new Set([...us, v2])] : us.filter(x => x !== v2); d.Uso = C.USOS.filter(x => us.includes(x)).join('; '); refreshObs();
-        }
         else if (t.dataset.em !== undefined) {
           let es = (d.EstadoMedidor || '').split('; ').filter(Boolean); const v = t.dataset.em;
           if (t.checked) { es = v === C.MEDIDOR_BUENO ? [v] : [...es.filter(x => x !== C.MEDIDOR_BUENO), v]; } else es = es.filter(x => x !== v);
+          if (!es.length) es = [C.MEDIDOR_BUENO];
           d.EstadoMedidor = es.join('; '); d.ReqInspeccion = es.length && es.some(x => x !== C.MEDIDOR_BUENO) ? 'Sí' : 'No'; rerender();
         }
       });
