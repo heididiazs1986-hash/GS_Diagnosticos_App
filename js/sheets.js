@@ -96,7 +96,7 @@
     const groups = Object.entries(C.techGroups).map(([k, g]) => cg(k, g.title, g.items, it[k])).join('');
     const s = G.sheet({
       title: `Ficha técnica · ${it.code}`,
-      body: `${field('Punto físico del CD', `<input id="cdPf" readonly value="${esc(pf0 || 'Sin estructuras')}">`)}<div class="g2">${field('kVA', `<select id="cdK">${opt([...C.KVA, 'N.V.'], it.kva)}</select>`)}${field('Propiedad', `<select id="cdP">${opt(C.CD_PROPIEDAD, it.property)}</select>`)}</div>
+      body: `${field('Punto físico vinculado', `<input id="cdPf" readonly value="${esc(pf0 || 'Sin estructuras')}">`)}<div class="g2">${field('kVA', `<select id="cdK">${opt([...C.KVA, 'N.V.'], it.kva)}</select>`)}${field('Propiedad', `<select id="cdP">${opt(C.CD_PROPIEDAD, it.property)}</select>`)}</div>
       <div class="g2">${field('Fases', `<select id="cdF">${opt(C.FASES, it.fases || '', 'Selecciona…')}</select>`)}</div>
       <div class="gps"><span class="dot"></span><div class="grow"><b id="cdGt">${it.lat ? it.lat + ', ' + it.lon : 'Sin ubicación'}</b><small>${it.acc ? '±' + it.acc + ' m' : ''}</small></div><button class="btn sm" id="cdGb">${icon('pin')} Capturar</button></div>
       <div id="cdNits"></div>${groups}
