@@ -88,7 +88,7 @@
     const U = by('U'), S = by('S'), CL = by('C'), B = by('B');
     const usos = arr => { const o = C.USOS.map(u => [u, arr.filter(r => (r.Uso || '').split('; ').includes(u)).length]).filter(x => x[1]); return o.length ? ' CON USO ' + L(o.map(([u, n]) => `${u} (${n})`)) : ''; };
     cl.push('SE REALIZA LEVANTAMIENTO DE INFORMACIÓN PARA VERIFICAR LOS USUARIOS NO CLIENTE (UNC)');
-    cl.push(`SE EVIDENCIAN SOBRE CIRCUITO BT ${pl(U.length + S.length, 'UNC EN SERVICIO DIRECTO', 'UNC EN SERVICIOS DIRECTOS')} (UNC+SUSPENSIONES): ${pl(U.length, 'UNC', 'UNC')}${usos(U)} Y ${pl(S.length, 'SUSPENSIÓN', 'SUSPENSIONES')}`);
+    cl.push(`SE EVIDENCIAN SOBRE CIRCUITO BT ${pl(U.length + S.length, 'UNC EN SERVICIO DIRECTO', 'UNC EN SERVICIOS DIRECTOS')}${usos(U)}`);
     cl.push(`${pl(CL.length, 'CLIENTE', 'CLIENTES')}${usos(CL)}`);
     cl.push(pl(B.length, 'BALDÍO', 'BALDÍOS'));
     cl.push(`${pl(E.filter(r => r.TipoNodo === 'Nodo MT').length, 'ESTRUCTURA MT', 'ESTRUCTURAS MT')}`);
