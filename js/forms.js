@@ -40,7 +40,7 @@
     if (t === 'E') { need('TipoNodo', 'Tipo de nodo'); need('MaterialNodo', 'Material'); need('CaracteristicasNodo', 'Características'); need('PuntoFisico', 'Punto físico'); need('TipoRedBT', 'Tipo de red BT'); need('Novedades', 'Estado de la estructura'); if (isCdFirst) need('Macro', 'Macromedidor'); }
     if (t === 'U') { ['PuntoFisico:Punto físico', 'Nombres:Nombres', 'Identificacion:Identificación', 'Contacto:Contacto', 'Localidad:Localidad', 'Barrio:Barrio', 'Direccion:Dirección', 'TipoZona:Tipo de zona', 'TipoMaterial:Tipo de material', 'Estado:Estado', 'DocPropiedad:Documento de propiedad', 'Uso:Uso del predio'].forEach(x => need(...x.split(':'))); }
     if (t === 'C') { ['PuntoFisico:Punto físico', 'SerieMedidor:Serie del medidor', 'MarcaMedidor:Marca', 'Fases:Fases', 'EstadoMedidor:Estado del medidor', 'Uso:Uso del predio'].forEach(x => need(...x.split(':'))); }
-    if (t === 'S') { need('PuntoFisico', 'Punto físico'); need('Motivo', 'Motivo'); }
+    if (t === 'S') { need('PuntoFisico', 'Punto físico'); need('Motivo', 'Motivo'); need('Uso', 'Uso del predio'); }
     if (t === 'B') { need('PuntoFisico', 'Punto físico'); need('Estado', 'Estado'); }
     if (!d.Latitud || !d.Longitud) er.push({ k: 'gps', label: 'Coordenadas', msg: 'Faltan coordenadas GPS' });
     if (!skipPhotos) { const n = (d.Fotos || []).length; if (n < MINF) er.push({ k: 'fotos', label: 'Fotos', msg: `Mínimo ${MINF} fotos (hay ${n})` }); }
@@ -140,6 +140,7 @@
           h += `<div class="field" data-k="Uso"><label class="l">Uso del predio <span class="req">*</span></label><div class="checks c2">${C.USOS.map(x => `<label class="chk"><input type="checkbox" data-uso="${x}" ${(d.Uso || '').split('; ').includes(x) ? 'checked' : ''}> <span>${x}</span></label>`).join('')}</div><div class="hint"></div></div>`;
           h += `<div class="row"><span class="chip ${d.ReqInspeccion === 'Sí' ? 'warn' : 'ok'}">${d.ReqInspeccion === 'Sí' ? 'Requiere inspección / cambio' : 'No requiere inspección'}</span></div>`;
         }
+        if ((t === 'U' || t === 'S' || t === 'B') && !existing) h += `<div class="seg">${[['U', 'UNC'], ['S', 'Suspensión'], ['B', 'Baldío']].map(([k, n]) => `<button type="button" class="${t === k ? 'on' : ''}" data-cl="${k}">${n}</button>`).join('')}</div>`;
         if (t === 'U') {
           h += pfField() + txt('Nombres', 'Nombres', { req: 1, up: 1 });
           h += `<div class="g2">${txt('Identificacion', 'Identificación', { req: 1, mode: 'numeric' })}${txt('Contacto', 'Contacto', { req: 1, mode: 'tel' })}</div>`;
@@ -153,7 +154,7 @@
           h += `<div class="cg"><h4>Documentos</h4><div class="checks c2">${C.UNC_DOCS.map(x => chk(x[0], x[1])).join('')}</div></div>`;
           h += `<div class="cg"><h4>Según la norma técnica requiere</h4><div class="checks c2">${C.UNC_REQ.map(x => chk(x[0], x[1])).join('')}</div></div>`;
         }
-        if (t === 'S') h += pfField() + sel('Motivo', 'Motivo de suspensión', C.SUSP_MOTIVO, { req: 1 });
+        if (t === 'S') h += pfField() + sel('Motivo', 'Motivo de suspensión', C.SUSP_MOTIVO, { req: 1 }) + `<div class="field" data-k="Uso"><label class="l">Uso del predio <span class="req">*</span></label><div class="checks c2">${C.USOS.map(x => `<label class="chk"><input type="checkbox" data-uso="${x}" ${(d.Uso || '').split('; ').includes(x) ? 'checked' : ''}> <span>${x}</span></label>`).join('')}</div><div class="hint"></div></div>`;
         if (t === 'B') h += pfField() + sel('Estado', 'Estado del predio', C.BALDIO_ESTADO, { req: 1 });
         h += '</div>';
         h += `<div class="cg"><h4>Ubicación</h4><div class="stack" id="gpsWrap">${gpsHtml()}</div></div>`;

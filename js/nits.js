@@ -225,6 +225,7 @@
     } else if (type === 'S') {
       f.push(`DURANTE LA VISITA SE REGISTRA PREDIO PARA GESTIÓN DE SUSPENSIÓN${pf ? ' ASOCIADO AL PUNTO FÍSICO ' + pf : ''}.`);
       if (d.Motivo) f.push(`MOTIVO REPORTADO: ${d.Motivo}.`);
+      if (d.Uso) f.push(`USO DEL PREDIO: ${L(d.Uso.split('; '))}.`);
       if (d.LongitudNodo) f.push(`LONGITUD APROXIMADA AL NODO AMARRADO: ${d.LongitudNodo} M.`);
       f.push('SE DEJA REGISTRO FOTOGRÁFICO Y GEOREFERENCIADO COMO SOPORTE DE LA GESTIÓN EN CAMPO.');
     } else if (type === 'B') {
