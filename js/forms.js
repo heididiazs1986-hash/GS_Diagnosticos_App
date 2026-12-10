@@ -48,6 +48,7 @@
     if (t === 'E') { const f0 = (await R.forCd(d.Transformador, 'E')).sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''))[0]; isCdFirst = !f0 || f0.id === d.id; }
     if (!d.Transformador) er.push({ k: 'cd', label: 'CD', msg: 'No hay CD activo' });
     if (t === 'E') { need('TipoNodo', 'Tipo de nodo'); need('MaterialNodo', 'Material'); need('CaracteristicasNodo', 'Características'); need('PuntoFisico', 'Punto físico'); need('TipoRedBT', 'Tipo de red BT'); need('Novedades', 'Estado de la estructura'); if (isCdFirst) need('Macro', 'Macromedidor'); }
+    if (t === 'C') ['PuntoFisico:Punto físico', 'SerieMedidor:Serie del medidor', 'MarcaMedidor:Marca', 'Fases:No. de fases', 'EstadoMedidor:Estado del medidor', 'Uso:Uso del predio'].forEach(x => need(...x.split(':')));
     if (t === 'U' || t === 'S' || t === 'B') {
       need('EstadoPredio', 'Estado del predio'); need('PuntoFisico', 'Punto físico'); need('Localidad', 'Localidad'); need('Barrio', 'Barrio');
       if (C.pideDatos(d.EstadoPredio)) ['Nombres:Nombres', 'Identificacion:Identificación', 'Contacto:Contacto', 'TipoMaterial:Tipo de material', 'DocPropiedad:Documento de propiedad', 'Uso:Uso del predio'].forEach(x => need(...x.split(':')));
