@@ -183,9 +183,11 @@
     return `<div class="unc noprint"><b>Fotos del UNC</b> <button data-uadd="${i}" ${ids.length >= 3 ? 'disabled' : ''}>Agregar foto (${ids.length}/3)</button><div class="th">${th}</div><div class="row" style="margin-top:8px"><label class="f">Otro uso<select data-utipo="${i}"><option value="">Ninguno</option>${['Comercial', 'Industrial', 'Oficial'].map(t => `<option ${t === u.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${u.tipo ? `<label class="f">% del predio<input type="number" step="any" min="0" max="100" data-upct="${i}" value="${u.pct || ''}"></label><label class="f">¿Qué funciona?<select data-ucat="${i}"><option value="">Sin asignar</option>${cat.map(c => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>` : ''}<span class="muted">Residencial ${fmt(100 - (u.tipo ? +u.pct || 0 : 0), 0)} %</span><button data-uzona="${i}">Agregar a Energía</button></div></div>`;
   }
   /* Resumen por localidad y sector: UNC con negocio estándar asignado → energía estimada y recuperación (consumo registrado = 0) */
-  function resumenLoc() {
+  const FL = { loc: '', sec: '', cd: '' };
+  const pasa = r => (!FL.loc || (r.localidad || 'Sin localidad') === FL.loc) && (!FL.sec || (r.sector || 'Sin sector') === FL.sec) && (!FL.cd || r.cd === FL.cd);
+  function resumenLoc(fl) {
     const g = {}, meses = +(S.predio && S.predio.meses) || 0, tar = +(S.predio && S.predio.tarifa) || 0;
-    D.regs.forEach(r => {
+    D.regs.filter(r => !fl || pasa(r)).forEach(r => {
       const l = r.localidad || 'Sin localidad', s = r.sector || 'Sin sector', k = l + '|' + s, o = g[k] = g[k] || { l, s, reg: 0, unc: 0, sd: 0, neg: 0, calc: 0, kwh: 0 };
       o.reg++; if (r.tipo !== 'UNC') return; o.unc++; if (String(r.servicio).toUpperCase().startsWith('S')) o.sd++;
       const q = kwhUnc(r); o.calc = (o.calc || 0) + 1; if (q.hayNeg) o.neg++; o.kwh += q.res + q.neg;
@@ -197,9 +199,13 @@
   function renderDiag() {
     setTimeout(() => window.dispatchEvent(new Event('gse-datos')), 0);
     if (!D.regs.length) { $('#diagBody').innerHTML = ''; return; }
-    const cdh = D.cds.map(c => `<div class="kpi"><b>${esc(c.cd)}</b><span>${(+c.est || 0) + D.regs.filter(r => r.manual && r.cd === c.cd && r.tipo === 'Estructura').length} estructuras · ${(+c.cli || 0) + D.regs.filter(r => r.manual && r.cd === c.cd && r.tipo === 'Cliente').length} clientes · ${(+c.unc || 0) + D.regs.filter(r => r.manual && r.cd === c.cd && r.tipo === 'UNC').length} UNC · ${esc(c.kva)} kVA</span><button data-cd="${esc(c.cd)}" data-kva="${esc(c.kva)}" class="noprint">Usar en alternativa por transformador</button></div>`).join('');
-    const rows = D.regs.map((r, i) => `<tr><td>${esc(r.tipo)}</td><td>${esc(r.cd)}</td><td>${esc(r.pf)}</td><td>${esc(r.estado)}${r.servicio ? ' · servicio directo ' + esc(r.servicio) : ''}${r.manual ? ` <button class="x noprint" data-medit="${i}">Editar</button><button class="x noprint" data-mdel="${i}">Eliminar</button>` : ''}${r.usoPct && r.usoPct.length ? `<br><span class="muted">Uso mixto: ${r.usoPct.map(x => esc(x[0]) + ' ' + x[1] + '%').join(', ')}</span> <button data-mix="${i}" class="noprint">Crear zonas</button>` : ''}</td><td><textarea data-obs="${i}" rows="3" style="width:100%">${esc(obsEd[r.id + r.fecha] ?? r.obs)}</textarea>${r.tipo === 'UNC' ? uncHtml(r, i) : ''}</td></tr>`).join('');
-    $('#diagBody').innerHTML = `<div class="kpis" style="margin-bottom:12px">${cdh}</div>${resumenLoc().html}<div class="card"><table><thead><tr><th>Tipo</th><th>CD</th><th>Punto físico</th><th>Estado</th><th style="width:55%">Observación técnico-social</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    const cdsU = [...new Map(D.cds.map(c => [c.cd, c])).values()].filter(c => !(FL.loc || FL.sec || FL.cd) || D.regs.some(r => r.cd === c.cd && pasa(r)));
+    const opt = (l, v) => `<option value=""></option>${l.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}`;
+    const ls = [...new Set(D.regs.map(r => r.localidad || 'Sin localidad'))].sort(es), ss = [...new Set(D.regs.filter(r => !FL.loc || (r.localidad || 'Sin localidad') === FL.loc).map(r => r.sector || 'Sin sector'))].sort(es), cs = [...new Set(D.regs.filter(r => (!FL.loc || (r.localidad || 'Sin localidad') === FL.loc) && (!FL.sec || (r.sector || 'Sin sector') === FL.sec)).map(r => r.cd).filter(Boolean))].sort(es);
+    const filtro = `<div class="row noprint" style="margin-bottom:12px"><label class="f"><span>Localidad</span><select data-fl="loc">${opt(ls, FL.loc)}</select></label><label class="f"><span>Sector</span><select data-fl="sec">${opt(ss, FL.sec)}</select></label><label class="f"><span>CD</span><select data-fl="cd">${opt(cs, FL.cd)}</select></label><span class="muted">${D.regs.filter(pasa).length} de ${D.regs.length} registros</span></div>`;
+    const cdh = cdsU.map(c => `<div class="kpi"><b>${esc(c.cd)}</b><span>${(+c.est || 0) + D.regs.filter(r => r.manual && r.cd === c.cd && r.tipo === 'Estructura').length} estructuras · ${(+c.cli || 0) + D.regs.filter(r => r.manual && r.cd === c.cd && r.tipo === 'Cliente').length} clientes · ${(+c.unc || 0) + D.regs.filter(r => r.manual && r.cd === c.cd && r.tipo === 'UNC').length} UNC · ${esc(c.kva)} kVA</span><button data-cd="${esc(c.cd)}" data-kva="${esc(c.kva)}" class="noprint">Usar en alternativa por transformador</button></div>`).join('');
+    const rows = D.regs.map((r, i) => !pasa(r) ? '' : `<tr><td>${esc(r.tipo)}</td><td>${esc(r.cd)}</td><td>${esc(r.pf)}</td><td>${esc(r.estado)}${r.servicio ? ' · servicio directo ' + esc(r.servicio) : ''}${r.manual ? ` <button class="x noprint" data-medit="${i}">Editar</button><button class="x noprint" data-mdel="${i}">Eliminar</button>` : ''}${r.usoPct && r.usoPct.length ? `<br><span class="muted">Uso mixto: ${r.usoPct.map(x => esc(x[0]) + ' ' + x[1] + '%').join(', ')}</span> <button data-mix="${i}" class="noprint">Crear zonas</button>` : ''}</td><td><textarea data-obs="${i}" rows="3" style="width:100%">${esc(obsEd[r.id + r.fecha] ?? r.obs)}</textarea>${r.tipo === 'UNC' ? uncHtml(r, i) : ''}</td></tr>`).join('');
+    $('#diagBody').innerHTML = `${filtro}<div class="kpis" style="margin-bottom:12px">${cdh}</div>${resumenLoc(true).html}<div class="card"><table><thead><tr><th>Tipo</th><th>CD</th><th>Punto físico</th><th>Estado</th><th style="width:55%">Observación técnico-social</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     $('#diagInfo').textContent = `${D.regs.length} registros · ${fotos.length} fotos`;
   }
   $('#btnZip').onclick = () => $('#fileZip').click();
@@ -211,12 +217,13 @@
       else if (/\.xlsx$/.test(nm)) r = GSIMP.desdeHojas(await GSIMP.hojasXlsx(await JSZip.loadAsync(f)));
       else if (/\.xls$/.test(nm)) { const tx = await f.text(); if (!/<Worksheet/.test(tx)) throw new Error('Guarda el Excel como .xlsx'); r = GSIMP.desdeHojas(GSIMP.hojas(tx)); }
       else r = await GSIMP.leer(await JSZip.loadAsync(f));
-      D = r;
+      D = r; FL.loc = FL.sec = FL.cd = '';
       r.fotos.forEach(x => { x.url = URL.createObjectURL(x.blob); x.pie = caps[x.key] || x.pie; });
       fotos = fotos.filter(x => !/^zip:/.test(x.key)).concat(r.fotos); listaFotos(); initMap(); pintar(); renderDiag();
     } catch (x) { alert('No se pudo leer el archivo: ' + x.message); }
     e.target.value = '';
   };
+  $('#diagBody').addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.fl; if (!k) return; FL[k] = e.target.value; if (k === 'loc') FL.sec = FL.cd = ''; if (k === 'sec') FL.cd = ''; renderDiag(); });
   $('#diagBody').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'btnCsvLoc') { const R = resumenLoc(), m = +(S.predio && S.predio.meses) || 0, q = v => '"' + String(v).replace(/"/g, '""') + '"'; const csv = [['Localidad', 'Sector', 'Registros', 'UNC', 'Con servicio directo', 'Con negocio estándar', 'Energía estimada a recuperar (kWh/mes)']].concat(R.f.map(o => [o.l, o.s, o.reg, o.unc, o.sd, o.neg, Math.round(o.kwh)])).map(x => x.map(q).join(';')).join('\n'); bajar(new Blob(['\ufeff' + csv], { type: 'text/csv' }), nom() + '_localidad_sector.csv'); return; }
