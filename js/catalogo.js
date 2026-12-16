@@ -44,6 +44,7 @@
   );
   /* horas de operación por tipo de negocio (dadas por Heidi, 2026-12-16); los de máquinas pendientes aún no son seleccionables */
   const HORAS = { 'Plastiquera': [18, 20], 'Cuarto frío': [24, 24], 'Ornamentación': [8, 10], 'Tienda con congeladores': [10, 10], 'Supermercado': [10, 10], 'Solo iluminación, vitrinas y ropa': [8, 8], 'Lavadero de carros': [12, 12], 'Panadería': [10, 10], 'Taller de mecánica': [10, 10], 'Carpintería': [10, 10], 'Restaurante': [10, 10], 'Peluquería': [10, 10], 'Lavandería': [10, 10], 'Bodega': [10, 10], 'Gimnasio': [10, 10] };
-  const api = { CAT, HORAS, nuevaZona: id => { const c = CAT.find(x => x.id === id); if (!c) return null; const h = Math.round((c.horas[0] + c.horas[1]) / 2); return { nombre: c.nombre, uso: c.uso, area: 0, metodo: 'equipos', densidadWm2: 0, fu: 1, horas: h, dias: 26, fp: 0.9, fsim: 1, equipos: c.equipos.map(e => ({ ...e, horas: h })) }; } };
+  const PIE_RECUPERACION = 'Recuperación proyectada: estimación por perfil estándar de la industria, calculada para priorizar el presupuesto de normalización; no corresponde a un cobro.';
+  const api = { CAT, HORAS, PIE_RECUPERACION, nuevaZona: id => { const c = CAT.find(x => x.id === id); if (!c) return null; const h = Math.round((c.horas[0] + c.horas[1]) / 2); return { nombre: c.nombre, uso: c.uso, area: 0, metodo: 'equipos', densidadWm2: 0, fu: 1, horas: h, dias: 26, fp: 0.9, fsim: 1, equipos: c.equipos.map(e => ({ ...e, horas: h })) }; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GSCAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

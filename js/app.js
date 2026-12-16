@@ -65,6 +65,7 @@
       });
     });
     h += `<p><b>Total:</b> ${fmt(R.kwhMes, 0)} kWh/mes − registrado ${fmt(R.registradoKwhMes, 0)} = ${fmt(R.recuperacionKwhMes, 0)} kWh/mes × ${S.predio.meses || 0} meses = <b>${fmt(R.recuperacionKwhTotal, 0)} kWh</b>${R.valorCop ? ` × $${fmt(+S.predio.tarifa, 2)} = <b>$ ${fmt(R.valorCop, 0)}</b>` : ''}</p>`;
+    h += `<p class="pie"><i>${esc(GSCAT.PIE_RECUPERACION)}</i></p>`;
     $('#memBody').innerHTML = h;
   }
   document.addEventListener('input', e => {
