@@ -86,3 +86,6 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(14,107,168,.35);b
 table.zt td .w3{width:240px}table.zt td select{max-width:190px}
 
 .sec table select{max-width:none;width:320px}.sec td:first-child{width:340px}
+/* el mapa no debe quedar encima de ventanas emergentes */
+#mapWrap,.pmapa{position:relative;z-index:0;isolation:isolate}.leaflet-container{z-index:0}
+.ed-bg{z-index:5000}.ed{max-height:94vh;overflow:auto}
