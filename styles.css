@@ -84,3 +84,5 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(14,107,168,.35);b
 .ab span.adv-box{display:none}.ab.open span.adv-box{display:inline-flex}
 .ab:not(.open) table.zt th:nth-child(n+5):nth-child(-n+9),.ab:not(.open) table.zt td:nth-child(n+5):nth-child(-n+9),.ab:not(.open) table.zt th:nth-child(12),.ab:not(.open) table.zt td:nth-child(12),.ab:not(.open) table.zt th:nth-child(13),.ab:not(.open) table.zt td:nth-child(13){display:none}
 table.zt td .w3{width:240px}table.zt td select{max-width:190px}
+
+.sec table select{max-width:none;width:320px}.sec td:first-child{width:340px}
