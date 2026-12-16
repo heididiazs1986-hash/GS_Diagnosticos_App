@@ -123,8 +123,8 @@
   $('#lista').addEventListener('click', e => { const c = e.target.closest('.foto'); if (!c) return; const i = +c.dataset.i; selFoto(i); if (marcadores[i]) { map.setView(marcadores[i].getLatLng(), Math.max(map.getZoom(), 17)); marcadores[i].openPopup(); } });
   const bajar = (blob, n) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = n; a.click(); };
   const nom = () => 'GS_Engineering_' + (S.predio.nombre || 'fotos').replace(/[^\w\- ]/g, '');
-  $('#btnKmz').onclick = async () => bajar(await GSKMZ.kmz(S.predio.nombre || 'Fotos', fotos, JSZip), nom() + '.kmz');
-  $('#btnKml').onclick = () => bajar(new Blob([GSKMZ.kml(S.predio.nombre || 'Fotos', fotos.map(f => ({ ...f, archivo: f.nombre })))], { type: 'application/vnd.google-earth.kml+xml' }), nom() + '.kml');
+  $('#btnKmz').onclick = async () => bajar(await GSKMZ.kmz(S.predio.nombre || 'Fotos', fotos, JSZip, D.regs), nom() + '.kmz');
+  $('#btnKml').onclick = () => bajar(new Blob([GSKMZ.kml(S.predio.nombre || 'Fotos', fotos.map(f => ({ ...f, archivo: f.nombre })), D.regs)], { type: 'application/vnd.google-earth.kml+xml' }), nom() + '.kml');
   $('#btnPresentar').onclick = () => { document.body.classList.add('present'); setTimeout(() => map.invalidateSize(), 80); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('present')) { document.body.classList.remove('present'); setTimeout(() => map.invalidateSize(), 80); } });
 
