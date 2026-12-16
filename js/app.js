@@ -170,14 +170,14 @@
   function usoUnc(r) {
     const g = uncUso[uncId(r)]; if (g) return g;
     const o = (r.usoPct || []).find(([n]) => n !== 'Residencial'); if (o) return { tipo: o[0], pct: o[1] };
-    return r.uso === 'Comercial' || r.uso === 'Industrial' ? { tipo: r.uso, pct: 100 } : { tipo: '', pct: 0 };
+    return ['Comercial', 'Industrial', 'Oficial'].includes(r.uso) ? { tipo: r.uso, pct: 100 } : { tipo: '', pct: 0 };
   }
   const kwhUnc = r => { const u = usoUnc(r), p = u.tipo ? Math.min(100, Math.max(0, +u.pct || 0)) : 0, z = u.tipo && uncCat[uncId(r)] && GSCAT.nuevaZona(uncCat[uncId(r)]); return { res: (+S.predio.viviendaKwh || 0) * (100 - p) / 100, neg: z ? GSCALC.zona(z).kwhMes * p / 100 : 0, hayNeg: !!z }; };
   function uncHtml(r, i) {
     const ids = fotos.map((f, k) => f.uncId === uncId(r) ? k : -1).filter(k => k >= 0);
     const th = ids.map(k => `<div><img src="${fotos[k].url}" alt=""><textarea data-pie="${k}" rows="2" placeholder="Pie de imagen">${esc(fotos[k].pie)}</textarea><button data-edit="${k}">Editar</button> <button data-del="${k}">Quitar</button></div>`).join('');
     const u = usoUnc(r), cat = [...GSCAT.CAT].filter(c => c.uso === u.tipo).sort((x, y) => es(x.nombre, y.nombre)), sel = uncCat[uncId(r)] || '';
-    return `<div class="unc noprint"><b>Fotos del UNC</b> <button data-uadd="${i}" ${ids.length >= 3 ? 'disabled' : ''}>Agregar foto (${ids.length}/3)</button><div class="th">${th}</div><div class="row" style="margin-top:8px"><label class="f">Otro uso<select data-utipo="${i}"><option value="">Ninguno</option>${['Comercial', 'Industrial'].map(t => `<option ${t === u.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${u.tipo ? `<label class="f">% del predio<input type="number" step="any" min="0" max="100" data-upct="${i}" value="${u.pct || ''}"></label><label class="f">¿Qué funciona?<select data-ucat="${i}"><option value="">Sin asignar</option>${cat.map(c => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>` : ''}<span class="muted">Residencial ${fmt(100 - (u.tipo ? +u.pct || 0 : 0), 0)} %</span><button data-uzona="${i}">Agregar a Energía</button></div></div>`;
+    return `<div class="unc noprint"><b>Fotos del UNC</b> <button data-uadd="${i}" ${ids.length >= 3 ? 'disabled' : ''}>Agregar foto (${ids.length}/3)</button><div class="th">${th}</div><div class="row" style="margin-top:8px"><label class="f">Otro uso<select data-utipo="${i}"><option value="">Ninguno</option>${['Comercial', 'Industrial', 'Oficial'].map(t => `<option ${t === u.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${u.tipo ? `<label class="f">% del predio<input type="number" step="any" min="0" max="100" data-upct="${i}" value="${u.pct || ''}"></label><label class="f">¿Qué funciona?<select data-ucat="${i}"><option value="">Sin asignar</option>${cat.map(c => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>` : ''}<span class="muted">Residencial ${fmt(100 - (u.tipo ? +u.pct || 0 : 0), 0)} %</span><button data-uzona="${i}">Agregar a Energía</button></div></div>`;
   }
   /* Resumen por localidad y sector: UNC con negocio estándar asignado → energía estimada y recuperación (consumo registrado = 0) */
   function resumenLoc() {
