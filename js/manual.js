@@ -15,6 +15,7 @@
   const USOS = ['Comercial', 'Industrial', 'Mixto', 'Oficial', 'Residencial'], USOS_PCT = ['Comercial', 'Industrial', 'Oficial', 'Residencial'];
   const KVA = ['5', '10', '15', '25', '30', '45', '75', '112.5', '150', '225'];
   let F = null, err = '';
+  const clave = r => r.id + r.fecha;
   const nuevoF = () => ({ clase: 'Predio', cd: '', cdN: '', os: '', kva: '', loc: '', sec: '', pf: '', ident: '', estado: PREDIOS[0], serie: '', estM: 'Medidor en buen estado', nodo: 'Nodo BT', uso: 'Residencial', pct: {}, lat: '', lon: '', obs: '', files: [] });
 
   /* ---- persistencia: registros en localStorage, fotos en IndexedDB ---- */
@@ -45,6 +46,11 @@
   const setD0 = () => { const G = window.GSE, o = G.setD; G.setD = d => { o(d); guardaRegs(); }; };
   setTimeout(() => { setD0(); window.dispatchEvent(new Event('gse-datos')); }, 0);
 
+  function deReg(r) {
+    const G = E(), pred = ['UNC', 'Suspensión', 'Seguimiento', 'Baldío'].includes(r.tipo), mix = /^Mixto/.test(r.uso || '');
+    return { ...nuevoF(), editId: r.id, clase: pred ? 'Predio' : r.tipo, cd: r.cd, loc: r.localidad || '', sec: r.sector || '', pf: r.pf || '', ident: r.ident || '', serie: r.serie || '', estado: pred ? r.estado : PREDIOS[0], estM: r.tipo === 'Cliente' ? r.estado : 'Medidor en buen estado', nodo: r.tipo === 'Estructura' ? r.estado : 'Nodo BT',
+      uso: mix ? 'Mixto' : (r.uso || 'Residencial'), pct: Object.fromEntries((r.usoPct || []).map(x => [x[0], x[1]])), lat: r.lat ?? '', lon: r.lon ?? '', obs: G.obsEd[clave(r)] ?? r.obs ?? '' };
+  }
   /* ---- formulario ---- */
   const opt = (l, v) => l.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
   const inp = (k, t, lab, o = {}) => `<label class="f ${o.c || ''}">${lab}<input data-m="${k}" type="${t}" ${t === 'number' ? 'step="any"' : ''} value="${esc(F[k])}" ${o.l ? `list="${o.l}"` : ''} ${o.ph ? `placeholder="${o.ph}"` : ''}></label>`;
@@ -53,7 +59,7 @@
     const el = $('#diagNuevo'); if (!F) { el.innerHTML = ''; return; }
     const G = E(), cds = [...new Set(G.D.cds.map(c => c.cd).concat(G.D.regs.map(r => r.cd)))].filter(Boolean).sort(es);
     const locs = [...new Set(LOCALIDADES.concat(G.D.regs.map(r => r.localidad).filter(Boolean)))].sort(es), secs = [...new Set(G.D.regs.map(r => r.sector).filter(Boolean))].sort(es);
-    let h = `<div class="card"><h3>Nuevo registro</h3><div class="row">${sel('clase', 'Registro', ['Cliente', 'Estructura', 'Predio'])}
+    let h = `<div class="card"><h3>${F.editId ? 'Editar registro' : 'Nuevo registro'}</h3><div class="row">${sel('clase', 'Registro', ['Cliente', 'Estructura', 'Predio'])}
 <label class="f w2">CD<select data-m="cd"><option value="__n" ${F.cd === '__n' ? 'selected' : ''}>Nuevo CD…</option>${cds.map(c => `<option ${c === F.cd ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
     if (F.cd === '__n' || (!cds.length)) h += `${inp('cdN', 'text', 'Código del CD', { c: 'w2' })}${inp('os', 'text', 'OS', { c: 'w2' })}<label class="f">kVA<select data-m="kva"><option value=""></option>${opt(KVA, F.kva)}</select></label>`;
     h += `${inp('loc', 'text', 'Localidad', { c: 'w3', l: 'dlLoc' })}${inp('sec', 'text', 'Sector (barrio)', { c: 'w3', l: 'dlSec' })}${inp('pf', 'text', 'Punto físico', { c: 'w2' })}</div><div class="row" style="margin-top:8px">`;
@@ -63,22 +69,23 @@
     if (F.clase !== 'Estructura') { h += sel('uso', 'Uso del predio', USOS); if (F.uso === 'Mixto') h += USOS_PCT.map(u => `<label class="f">${u} %<input type="number" step="any" min="0" max="100" data-mp="${u}" value="${esc(F.pct[u] ?? '')}"></label>`).join(''); }
     h += `</div><div class="row" style="margin-top:8px">${inp('lat', 'number', 'Latitud (Y)', { c: 'w2' })}${inp('lon', 'number', 'Longitud (X)', { c: 'w2' })}<button id="mFotos">Fotos${F.files.length ? ' (' + F.files.length + ')' : ''}</button><input id="mFile" type="file" accept="image/*" multiple hidden></div>
 <label class="f" style="margin-top:8px">Observación<textarea data-m="obs" rows="3" style="width:100%">${esc(F.obs)}</textarea></label>
-<div class="row" style="margin-top:10px"><button class="pri" id="mAdd">Agregar</button><button id="mCan">Cancelar</button><span class="err">${esc(err)}</span></div>
+<div class="row" style="margin-top:10px"><button class="pri" id="mAdd">${F.editId ? 'Guardar' : 'Agregar'}</button><button id="mCan">Cancelar</button><span class="err">${esc(err)}</span></div>
 <datalist id="dlLoc">${locs.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="dlSec">${secs.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
     el.innerHTML = h;
   }
   async function agregar() {
     const G = E(), cd = (F.cd === '__n' || !F.cd ? F.cdN : F.cd).trim();
+    const dest = F.editId ? G.D.regs.find(x => x.id === F.editId) : null;
     if (!cd) { err = 'Falta el CD'; return pinta(); }
     if (F.clase !== 'Predio' && !F.pf.trim() && !F.serie.trim()) { err = 'Falta el punto físico'; return pinta(); }
     if (F.clase === 'Predio' && !F.pf.trim() && !F.ident.trim()) { err = 'Falta el punto físico o la identificación'; return pinta(); }
     if (F.cd === '__n' || !G.D.cds.some(c => c.cd === cd)) { if (!G.D.cds.some(c => c.cd === cd)) G.D.cds.push({ cd, os: F.os, kva: F.kva, est: 0, cli: 0, unc: 0, obs: '', manual: true }); }
     const tipo = F.clase === 'Predio' ? tipoPredio(F.estado) : F.clase, ahora = new Date().toISOString().slice(0, 19);
     const usoPct = F.uso === 'Mixto' ? USOS_PCT.map(u => [u, parseFloat(String(F.pct[u] || '').replace(',', '.')) || 0]).filter(x => x[1] > 0) : [];
-    const r = { id: 'MAN|' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), manual: true, tipo, hoja: GRUPO[tipo], cd, pf: F.pf.trim(), serie: F.serie.trim(), ident: F.ident.trim(),
+    const r0 = { id: dest ? dest.id : 'MAN|' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), manual: true, tipo, hoja: GRUPO[tipo], cd, pf: F.pf.trim(), serie: F.serie.trim(), ident: F.ident.trim(),
       estado: F.clase === 'Predio' ? F.estado : F.clase === 'Cliente' ? F.estM : F.nodo, servicio: F.clase === 'Predio' ? (PRED_CON.includes(F.estado) ? 'SÍ' : 'NO') : '',
-      uso: F.clase === 'Estructura' ? '' : F.uso === 'Mixto' ? 'Mixto (' + usoPct.map(x => x[0] + ' ' + x[1] + '%').join('; ') + ')' : F.uso, usoPct, lat: null, lon: null, fecha: ahora, obs: F.obs.trim(), localidad: F.loc.trim(), sector: F.sec.trim() };
-    const nf = [];
+      uso: F.clase === 'Estructura' ? '' : F.uso === 'Mixto' ? 'Mixto (' + usoPct.map(x => x[0] + ' ' + x[1] + '%').join('; ') + ')' : F.uso, usoPct, lat: null, lon: null, fecha: dest ? dest.fecha : ahora, obs: F.obs.trim(), localidad: F.loc.trim(), sector: F.sec.trim() };
+    const r = dest ? Object.assign(dest, r0) : r0, nf = [];
     for (const file of F.files) {
       const x = (file.type === 'image/jpeg' && window.GSEXIF && GSEXIF.leer(await file.arrayBuffer())) || {};
       nf.push({ nombre: file.name, archivo: GRUPO[tipo] + '_' + cd + '_' + (r.pf || r.serie || r.ident || 'sin') + '_' + (nf.length + 1) + '_' + file.name.replace(/[^\w.\-]/g, '_'), blob: file, url: URL.createObjectURL(file), cd, grupo: GRUPO[tipo], tipo, regId: r.id, uncId: tipo === 'UNC' ? G.uncId(r) : undefined, lat: x.lat ?? null, lon: x.lon ?? null, fecha: x.fecha || ahora, pie: '', key: 'man:' + r.id + ':' + file.name + file.size });
@@ -86,7 +93,11 @@
     const la = parseFloat(String(F.lat).replace(',', '.')), lo = parseFloat(String(F.lon).replace(',', '.')), gps = nf.find(f => f.lat != null);
     r.lat = Number.isFinite(la) ? la : gps ? gps.lat : null; r.lon = Number.isFinite(lo) ? lo : gps ? gps.lon : null;
     nf.forEach(f => { if (f.lat == null) { f.lat = r.lat; f.lon = r.lon; } });
-    G.D.regs.push(r); G.fotos.push(...nf);
+    if (!dest) G.D.regs.push(r); else G.fotos.forEach(f => { if (regDe(f) === r.id) { f.cd = cd; f.tipo = tipo; f.grupo = GRUPO[tipo]; } });
+    G.obsEd[clave(r)] = r.obs; try { localStorage.setItem('gse-obs', JSON.stringify(G.obsEd)); } catch (e) { }
+    G.fotos.push(...nf);
+    if (F.srcKey) { const q = G.fotos.filter(f => f.key !== F.srcKey); G.fotos.length = 0; G.fotos.push(...q); }
+    if (dest) { F = null; err = ''; G.listaFotos(); G.initMap(); G.pintar(); G.renderDiag(); pinta(); guardaRegs(); window.dispatchEvent(new Event('gse-datos')); return; }
     const keep = { clase: F.clase, cd, loc: F.loc, sec: F.sec, uso: F.uso, estado: F.estado }; F = { ...nuevoF(), ...keep, cd }; err = '';
     G.listaFotos(); G.initMap(); G.pintar(); G.renderDiag(); pinta(); guardaRegs(); window.dispatchEvent(new Event('gse-datos'));
   }
@@ -104,6 +115,11 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'mCan') { F = null; pinta(); } else if (b.id === 'mAdd') agregar(); else if (b.id === 'mFotos') $('#mFile').click();
+    else if (b.dataset.medit != null) { const r = E().D.regs[+b.dataset.medit]; if (!r || !r.manual) return; F = deReg(r); err = ''; pinta(); const el = $('#diagNuevo'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }
+    else if (b.dataset.reg != null) {
+      const G = E(), f = G.fotos[+b.dataset.reg]; if (!f) return;
+      F = { ...nuevoF(), cd: f.cd || '', lat: f.lat ?? '', lon: f.lon ?? '', files: [new File([f.blob], f.nombre, { type: f.blob.type || 'image/jpeg' })], srcKey: f.key }; err = ''; G.abrirTab('diag'); pinta();
+    }
     else if (b.dataset.mdel != null) {
       const G = E(), r = G.D.regs[+b.dataset.mdel]; if (!r || !r.manual || !confirm('¿Eliminar este registro y sus fotos?')) return;
       G.D.regs.splice(+b.dataset.mdel, 1); const q = G.fotos.filter(f => regDe(f) !== r.id); G.fotos.length = 0; G.fotos.push(...q);
