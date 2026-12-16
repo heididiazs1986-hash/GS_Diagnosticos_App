@@ -37,7 +37,7 @@
   }
   function renderEnergia() {
     $('#energia').innerHTML = `<div class="card"><h3>Predio</h3><div class="row">${inp('predio.nombre', 'Nombre o referencia', { t: 'text', cls: 'w3' })}${inp('predio.registradoKwhMes', 'Consumo registrado (kWh/mes)')}${inp('predio.meses', 'Meses a recuperar')}${inp('predio.tarifa', 'Tarifa ($/kWh)')}</div></div>
-<div id="zonas">${S.zonas.map(zonaHtml).join('')}</div><div class="bar noprint"><button id="addZona" class="pri">Agregar zona</button><button id="btnImprimir">Imprimir memoria de cálculo</button></div>
+<div id="zonas">${S.zonas.map(zonaHtml).join('')}</div><div class="bar noprint"><button id="addZona" class="pri">Agregar zona</button><select id="selCat">${[...GSCAT.CAT].sort((a, b) => es(a.nombre, b.nombre)).map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('')}</select><button id="addCat">Agregar negocio estándar</button><button id="btnImprimir">Imprimir memoria de cálculo</button></div>
 <div class="card"><h3>Resultado</h3><div class="kpis" id="kpis"></div><div id="uso" style="margin-top:10px"></div></div><div class="card" id="memoria"><h3>Memoria de cálculo</h3><div id="memBody"></div></div>`;
     actualizar();
   }
@@ -59,7 +59,7 @@
       else z.r.items.forEach(it => {
         const u = it.unidad, v = +it.valor || 0, t = GSCALC.TIPOS[it.tipo] || GSCALC.TIPOS.otro, fp = it.fp === '' ? t.fp : it.fp, ef = it.ef === '' ? t.ef : it.ef, fu = it.fu === '' ? t.fu : it.fu;
         const base = u === 'A' ? `P = ${+it.fases === 1 ? '' : '√3 × '}${it.tension} V × ${v} A × ${fp} / 1000` : u === 'kVA' ? `P = ${v} kVA × ${fp}` : u === 'HP_eje' ? `P = ${v} HP × 0,7457 / ${ef}` : u === 'kW_eje' ? `P = ${v} kW / ${ef}` : `P = ${v} kW`;
-        h += `<p class="muted">${esc(it.nombre || 'Equipo')}: ${base} = ${fmt(it.r.pElecKw, 3)} kW · × Fu ${fu} × ${it.cantidad} u = ${fmt(it.r.demandaKw, 2)} kW · × ${it.horas} h/día × ${it.dias} d/mes = ${fmt(it.r.kwhMes, 0)} kWh/mes</p>`;
+        h += `<p class="muted">${esc(it.nombre || 'Equipo')}: ${base} = ${fmt(it.r.pElecKw, 3)} kW · × Fu ${fu} × ${it.cantidad} u = ${fmt(it.r.demandaKw, 2)} kW · × ${it.horas} h/día × ${it.dias} d/mes = ${fmt(it.r.kwhMes, 0)} kWh/mes${it.fuente ? ` · Fuente: ${esc(it.fuente)}; factor de utilización: ${esc(it.fu_fuente || '')}` : ''}</p>`;
       });
     });
     h += `<p><b>Total:</b> ${fmt(R.kwhMes, 0)} kWh/mes − registrado ${fmt(R.registradoKwhMes, 0)} = ${fmt(R.recuperacionKwhMes, 0)} kWh/mes × ${S.predio.meses || 0} meses = <b>${fmt(R.recuperacionKwhTotal, 0)} kWh</b>${R.valorCop ? ` × $${fmt(+S.predio.tarifa, 2)} = <b>$ ${fmt(R.valorCop, 0)}</b>` : ''}</p>`;
@@ -78,6 +78,7 @@
     else if (t.dataset.delZ != null) { if (S.zonas.length > 1) S.zonas.splice(+t.dataset.delZ, 1); guardar(); renderEnergia(); }
     else if (t.dataset.addEq != null) { S.zonas[+t.dataset.addEq].equipos.push(nuevoEquipo()); guardar(); renderEnergia(); }
     else if (t.dataset.delEq != null) { const [z, q] = t.dataset.delEq.split('.').map(Number); S.zonas[z].equipos.splice(q, 1); guardar(); renderEnergia(); }
+    else if (t.id === 'addCat') { const z = GSCAT.nuevaZona($('#selCat').value); if (z) { if (S.zonas.length === 1 && !(+S.zonas[0].area) && S.zonas[0].equipos.every(e => !(+e.valor))) S.zonas = []; S.zonas.push(z); guardar(); renderEnergia(); } }
     else if (t.id === 'btnImprimir') window.print();
   });
 
