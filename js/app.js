@@ -108,7 +108,7 @@
   }
   function selFoto(i) { $$('.foto').forEach(x => x.classList.toggle('sel', +x.dataset.i === i)); const el = $(`.foto[data-i="${i}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }
   function listaFotos() {
-    $('#lista').innerHTML = fotos.map((f, i) => `<div class="foto" data-i="${i}"><img src="${f.url}" alt=""><div><b>${esc(f.nombre)}</b> <span class="muted">${esc(f.fecha)}</span><br>${f.lat == null ? '<span class="sin">Sin coordenadas</span>' : `<span class="muted">${f.lat.toFixed(6)}, ${f.lon.toFixed(6)}</span>`}<textarea data-pie="${i}" placeholder="Pie de imagen">${esc(f.pie)}</textarea></div></div>`).join('');
+    $('#lista').innerHTML = fotos.map((f, i) => `<div class="foto" data-i="${i}"><img src="${f.url}" alt=""><div><b>${esc(f.nombre)}</b> <span class="muted">${esc(f.fecha)}</span><br>${f.lat == null ? '<span class="sin">Sin coordenadas</span>' : `<span class="muted">${f.lat.toFixed(6)}, ${f.lon.toFixed(6)}</span>`}<textarea data-pie="${i}" placeholder="Pie de imagen">${esc(f.pie)}</textarea><div class="bar noprint" style="margin:4px 0 0"><button data-edit="${i}">Editar foto</button>${f.orig ? `<button data-rest="${i}">Restaurar original</button>` : ''}<button data-del="${i}">Quitar</button></div></div></div>`).join('');
     const c = fotos.filter(f => f.lat != null).length; $('#fotosInfo').textContent = fotos.length ? `${fotos.length} fotos · ${c} con coordenadas` : '';
   }
   $('#btnFotos').onclick = () => $('#fileFotos').click();
@@ -120,7 +120,25 @@
     e.target.value = ''; listaFotos(); initMap(); pintar();
   };
   $('#lista').addEventListener('input', e => { const i = e.target.dataset.pie; if (i == null) return; fotos[i].pie = e.target.value; caps[fotos[i].key] = e.target.value; try { localStorage.setItem('gse-pies', JSON.stringify(caps)); } catch (x) { } });
-  $('#lista').addEventListener('click', e => { const c = e.target.closest('.foto'); if (!c) return; const i = +c.dataset.i; selFoto(i); if (marcadores[i]) { map.setView(marcadores[i].getLatLng(), Math.max(map.getZoom(), 17)); marcadores[i].openPopup(); } });
+  async function editarFoto(i) { const f = fotos[i], b = await GSED.abrir(f.url); if (!b) return; if (!f.orig) f.orig = { blob: f.blob, url: f.url }; else URL.revokeObjectURL(f.url); f.blob = b; f.url = URL.createObjectURL(b); f.archivo = f.archivo.replace(/\.\w+$/, '') + '.jpg'; refrescarFotos(); }
+  function restaurarFoto(i) { const f = fotos[i]; if (!f.orig) return; URL.revokeObjectURL(f.url); f.blob = f.orig.blob; f.url = f.orig.url; delete f.orig; refrescarFotos(); }
+  function quitarFoto(i) { const f = fotos[i]; if (f.url) URL.revokeObjectURL(f.url); fotos.splice(i, 1); refrescarFotos(); }
+  function refrescarFotos() { listaFotos(); initMap(); pintar(); renderDiag(); }
+  const accionFoto = e => { const b = e.target.closest('button'); if (!b) return false; const d = b.dataset; if (d.edit != null) editarFoto(+d.edit); else if (d.rest != null) restaurarFoto(+d.rest); else if (d.del != null) quitarFoto(+d.del); else return false; return true; };
+  $('#lista').addEventListener('click', e => { if (accionFoto(e)) return; const c = e.target.closest('.foto'); if (!c) return; const i = +c.dataset.i; selFoto(i); if (marcadores[i]) { map.setView(marcadores[i].getLatLng(), Math.max(map.getZoom(), 17)); marcadores[i].openPopup(); } });
+  let kmzCapa = null;
+  $('#btnAbrirKmz').onclick = () => $('#fileKmz').click();
+  $('#fileKmz').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const pts = await GSKMZR.leer(await f.arrayBuffer(), JSZip); initMap();
+      if (kmzCapa) map.removeLayer(kmzCapa); kmzCapa = L.layerGroup().addTo(map);
+      pts.forEach(p => L.circleMarker([p.lat, p.lon], { radius: 7, color: '#fff', weight: 1.5, fillColor: p.color, fillOpacity: 1 }).addTo(kmzCapa).bindPopup(`<b>${esc(p.nombre)}</b><br><span class="muted">${esc(p.ruta.join(' › '))}</span><br>${esc(p.desc)}`));
+      if (pts.length) map.fitBounds(pts.map(p => [p.lat, p.lon]), { padding: [40, 40], maxZoom: 19 });
+      $('#fotosInfo').textContent = `KMZ abierto: ${pts.length} puntos` + (fotos.length ? ` · ${fotos.length} fotos` : '');
+    } catch (x) { alert('No se pudo abrir el KMZ: ' + x.message); }
+    e.target.value = '';
+  };
   const bajar = (blob, n) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = n; a.click(); };
   const nom = () => 'GS_Engineering_' + (S.predio.nombre || 'fotos').replace(/[^\w\- ]/g, '');
   $('#btnKmz').onclick = async () => bajar(await GSKMZ.kmz(S.predio.nombre || 'Fotos', fotos, JSZip, D.regs), nom() + '.kmz');
@@ -131,11 +149,31 @@
   /* ---------- Diagnóstico (ZIP de GS Diagnósticos) ---------- */
   let D = { regs: [], cds: [] };
   const obsEd = JSON.parse(localStorage.getItem('gse-obs') || '{}');
+  const uncCat = JSON.parse(localStorage.getItem('gse-unccat') || '{}');
+  const uncId = r => r.id + r.fecha;
+  function uncHtml(r, i) {
+    const ids = fotos.map((f, k) => f.uncId === uncId(r) ? k : -1).filter(k => k >= 0);
+    const th = ids.map(k => `<div><img src="${fotos[k].url}" alt=""><textarea data-pie="${k}" rows="2" placeholder="Pie de imagen">${esc(fotos[k].pie)}</textarea><button data-edit="${k}">Editar</button> <button data-del="${k}">Quitar</button></div>`).join('');
+    const cat = [...GSCAT.CAT].sort((a, b) => es(a.nombre, b.nombre)), sel = uncCat[uncId(r)] || '';
+    return `<div class="unc noprint"><b>Fotos del UNC</b> <button data-uadd="${i}" ${ids.length >= 3 ? 'disabled' : ''}>Agregar foto (${ids.length}/3)</button><div class="th">${th}</div><div style="margin-top:8px"><label>Negocio estándar <select data-ucat="${i}"><option value="">Sin asignar</option>${cat.map(c => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label> <button data-uzona="${i}" ${sel ? '' : 'disabled'}>Agregar a Energía</button></div></div>`;
+  }
+  /* Resumen por localidad y sector: UNC con negocio estándar asignado → energía estimada y recuperación (consumo registrado = 0) */
+  function resumenLoc() {
+    const g = {}, meses = +(S.predio && S.predio.meses) || 0, tar = +(S.predio && S.predio.tarifa) || 0;
+    D.regs.forEach(r => {
+      const l = r.localidad || 'Sin localidad', s = r.sector || 'Sin sector', k = l + '|' + s, o = g[k] = g[k] || { l, s, reg: 0, unc: 0, sd: 0, neg: 0, kwh: 0 };
+      o.reg++; if (r.tipo !== 'UNC') return; o.unc++; if (String(r.servicio).toUpperCase().startsWith('S')) o.sd++;
+      const z = uncCat[uncId(r)] && GSCAT.nuevaZona(uncCat[uncId(r)]); if (z) { o.neg++; o.kwh += GSCALC.zona(z).kwhMes; }
+    });
+    const f = Object.values(g).sort((a, b) => es(a.l, b.l) || es(a.s, b.s)), T = f.reduce((t, o) => { for (const k of ['reg', 'unc', 'sd', 'neg', 'kwh']) t[k] += o[k]; return t; }, { reg: 0, unc: 0, sd: 0, neg: 0, kwh: 0 });
+    const tr = (o, b) => `<tr${b ? ' style="font-weight:700"' : ''}><td>${esc(o.l)}</td><td>${esc(o.s)}</td><td class="r">${o.reg}</td><td class="r">${o.unc}</td><td class="r">${o.sd}</td><td class="r">${o.neg}</td><td class="r">${fmt(o.kwh, 0)}</td><td class="r">${fmt(o.kwh * meses, 0)}</td><td class="r">${tar ? '$ ' + fmt(o.kwh * meses * tar, 0) : '—'}</td></tr>`;
+    return { f, T, html: `<div class="card"><h3>Resumen por localidad y sector</h3><table><thead><tr><th>Localidad</th><th>Sector</th><th>Registros</th><th>UNC</th><th>Con servicio directo</th><th>Con negocio estándar</th><th>kWh/mes estimados</th><th>Recuperación (kWh)</th><th>Valor</th></tr></thead><tbody>${f.map(o => tr(o)).join('')}${tr({ l: 'Total', s: '', ...T }, 1)}</tbody></table><div class="bar noprint" style="margin-top:8px"><button id="btnCsvLoc">Descargar CSV</button></div></div>` };
+  }
   function renderDiag() {
     if (!D.regs.length) { $('#diagBody').innerHTML = ''; return; }
     const cdh = D.cds.map(c => `<div class="kpi"><b>${esc(c.cd)}</b><span>${esc(c.est)} estructuras · ${esc(c.cli)} clientes · ${esc(c.unc)} UNC · ${esc(c.kva)} kVA</span><button data-cd="${esc(c.cd)}" data-kva="${esc(c.kva)}" class="noprint">Usar en alternativa por transformador</button></div>`).join('');
-    const rows = D.regs.map((r, i) => `<tr><td>${esc(r.tipo)}</td><td>${esc(r.cd)}</td><td>${esc(r.pf)}</td><td>${esc(r.estado)}${r.servicio ? ' · servicio directo ' + esc(r.servicio) : ''}${r.usoPct && r.usoPct.length ? `<br><span class="muted">Uso mixto: ${r.usoPct.map(x => esc(x[0]) + ' ' + x[1] + '%').join(', ')}</span> <button data-mix="${i}" class="noprint">Crear zonas</button>` : ''}</td><td><textarea data-obs="${i}" rows="3" style="width:100%">${esc(obsEd[r.id + r.fecha] ?? r.obs)}</textarea></td></tr>`).join('');
-    $('#diagBody').innerHTML = `<div class="kpis" style="margin-bottom:12px">${cdh}</div><div class="card"><table><thead><tr><th>Tipo</th><th>CD</th><th>Punto físico</th><th>Estado</th><th style="width:55%">Observación técnico-social</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    const rows = D.regs.map((r, i) => `<tr><td>${esc(r.tipo)}</td><td>${esc(r.cd)}</td><td>${esc(r.pf)}</td><td>${esc(r.estado)}${r.servicio ? ' · servicio directo ' + esc(r.servicio) : ''}${r.usoPct && r.usoPct.length ? `<br><span class="muted">Uso mixto: ${r.usoPct.map(x => esc(x[0]) + ' ' + x[1] + '%').join(', ')}</span> <button data-mix="${i}" class="noprint">Crear zonas</button>` : ''}</td><td><textarea data-obs="${i}" rows="3" style="width:100%">${esc(obsEd[r.id + r.fecha] ?? r.obs)}</textarea>${r.tipo === 'UNC' ? uncHtml(r, i) : ''}</td></tr>`).join('');
+    $('#diagBody').innerHTML = `<div class="kpis" style="margin-bottom:12px">${cdh}</div>${resumenLoc().html}<div class="card"><table><thead><tr><th>Tipo</th><th>CD</th><th>Punto físico</th><th>Estado</th><th style="width:55%">Observación técnico-social</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     $('#diagInfo').textContent = `${D.regs.length} registros · ${fotos.length} fotos`;
   }
   $('#btnZip').onclick = () => $('#fileZip').click();
@@ -150,6 +188,10 @@
   };
   $('#diagBody').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'btnCsvLoc') { const R = resumenLoc(), m = +(S.predio && S.predio.meses) || 0, q = v => '"' + String(v).replace(/"/g, '""') + '"'; const csv = [['Localidad', 'Sector', 'Registros', 'UNC', 'Con servicio directo', 'Con negocio estándar', 'kWh/mes estimados', 'Recuperación kWh']].concat(R.f.map(o => [o.l, o.s, o.reg, o.unc, o.sd, o.neg, Math.round(o.kwh), Math.round(o.kwh * m)])).map(x => x.map(q).join(';')).join('\n'); bajar(new Blob(['\ufeff' + csv], { type: 'text/csv' }), nom() + '_localidad_sector.csv'); return; }
+    if (accionFoto(e)) return;
+    if (b.dataset.uadd != null) { uncPend = +b.dataset.uadd; $('#fileUnc').click(); return; }
+    if (b.dataset.uzona != null) { const r = D.regs[b.dataset.uzona], z = GSCAT.nuevaZona(uncCat[uncId(r)]); if (!z) return; z.nombre = (r.pf || 'UNC') + ' · ' + z.nombre; if (S.zonas.length === 1 && !(+S.zonas[0].area) && S.zonas[0].equipos.every(q => !(+q.valor))) S.zonas = []; S.zonas.push(z); S.predio.nombre = S.predio.nombre || r.pf; guardar(); renderEnergia(); document.querySelector('#tabs button[data-t=energia]').click(); return; }
     if (b.dataset.cd != null) { S.cd.nombre = b.dataset.cd; S.cd.kva = parseFloat(String(b.dataset.kva).replace(',', '.')) || 0; guardar(); renderEnergia(); document.querySelector('#tabs button[data-t=energia]').click(); }
     else if (b.dataset.mix != null) {
       const r = D.regs[b.dataset.mix], tot = parseFloat(String(prompt('Área total del predio (m²)', '100') || '').replace(',', '.')); if (!tot) return;
@@ -158,6 +200,18 @@
       S.predio.nombre = S.predio.nombre || r.pf; guardar(); renderEnergia(); document.querySelector('#tabs button[data-t=energia]').click();
     }
   });
-  $('#diagBody').addEventListener('input', e => { const i = e.target.dataset.obs; if (i == null) return; const r = D.regs[i]; obsEd[r.id + r.fecha] = e.target.value; try { localStorage.setItem('gse-obs', JSON.stringify(obsEd)); } catch (x) { } });
+  let uncPend = -1;
+  const inputUnc = document.createElement('input'); inputUnc.type = 'file'; inputUnc.accept = 'image/*'; inputUnc.multiple = true; inputUnc.hidden = true; inputUnc.id = 'fileUnc'; document.body.appendChild(inputUnc);
+  inputUnc.onchange = async e => {
+    const r = D.regs[uncPend]; if (!r) return;
+    for (const file of e.target.files) {
+      if (fotos.filter(f => f.uncId === uncId(r)).length >= 3) break;
+      const x = (file.type === 'image/jpeg' && GSEXIF.leer(await file.arrayBuffer())) || {};
+      fotos.push({ nombre: file.name, archivo: 'UNC_' + (r.pf || '') + '_' + (fotos.length + 1) + '_' + file.name.replace(/[^\w.\-]/g, '_'), blob: file, url: URL.createObjectURL(file), cd: r.cd, grupo: 'UNC', tipo: 'UNC', uncId: uncId(r), lat: x.lat ?? r.lat ?? null, lon: x.lon ?? r.lon ?? null, fecha: x.fecha || r.fecha || '', pie: '', key: 'unc:' + uncId(r) + ':' + file.name + file.size });
+    }
+    e.target.value = ''; refrescarFotos();
+  };
+  $('#diagBody').addEventListener('change', e => { const i = e.target.dataset.ucat; if (i == null) return; uncCat[uncId(D.regs[i])] = e.target.value; try { localStorage.setItem('gse-unccat', JSON.stringify(uncCat)); } catch (x) { } renderDiag(); });
+  $('#diagBody').addEventListener('input', e => { const p = e.target.dataset.pie; if (p != null) { fotos[p].pie = e.target.value; caps[fotos[p].key] = e.target.value; try { localStorage.setItem('gse-pies', JSON.stringify(caps)); } catch (x) { } return; } const i = e.target.dataset.obs; if (i == null) return; const r = D.regs[i]; obsEd[r.id + r.fecha] = e.target.value; try { localStorage.setItem('gse-obs', JSON.stringify(obsEd)); } catch (x) { } });
   renderEnergia();
 })();

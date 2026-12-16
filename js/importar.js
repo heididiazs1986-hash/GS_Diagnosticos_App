@@ -20,8 +20,12 @@
     TIPOS.forEach(([hoja, tipo]) => (H[hoja] || []).forEach((r, i) => regs.push({
       id: hoja + '|' + i, tipo, hoja, cd: r['Transformador (CD)'] || '', pf: r['Punto Físico'] || '', serie: r['Serie de medidor'] || '', ident: r['Identificación'] || '',
       estado: r['Estado del predio'] || r['Estado de medidor'] || r['Tipo Nodo'] || '', servicio: r['SERVICIO DIRECTO'] || '', uso: r['Uso del predio'] || '', usoPct: (/^Mixto/.test(r['Uso del predio'] || '') ? (String(r['Uso del predio']).match(/([A-Za-zÁÉÍÓÚáéíóú]+) (\d+(?:[.,]\d+)?)%/g) || []).map(t => { const m = t.match(/(.+) (\d+(?:[.,]\d+)?)%/); return [m[1], parseFloat(m[2].replace(',', '.'))]; }) : []),
-      lat: num(r['Latitud (Y)']), lon: num(r['Longitud (X)']), fecha: r['FECHA_HORA'] || '', obs: r['Observaciones'] || ''
+      lat: num(r['Latitud (Y)']), lon: num(r['Longitud (X)']), fecha: r['FECHA_HORA'] || '', obs: r['Observaciones'] || '', locRaw: r['Localidad'] || ''
     })));
+    /* Localidad y sector (barrio): vienen juntos como "LOCALIDAD - BARRIO"; los registros sin dato heredan los del CD */
+    regs.forEach(r => { const p = String(r.locRaw || '').split(' - '); r.localidad = (p[0] || '').trim(); r.sector = p.slice(1).join(' - ').trim(); });
+    const delCd = {}; regs.forEach(r => { if (r.localidad && !delCd[r.cd]) delCd[r.cd] = [r.localidad, r.sector]; });
+    regs.forEach(r => { if (!r.localidad && delCd[r.cd]) { r.localidad = delCd[r.cd][0]; r.sector = r.sector || delCd[r.cd][1]; } });
     const cds = (H['CD y OS'] || []).map(r => ({ cd: r['CD'], os: r['OS'], kva: r['kVA'], est: r['Estr.'], cli: r['Cli.'], unc: r['UNC'], obs: (H['Observaciones CD'] || []).find(o => o.CD === r['CD'])?.Observaciones || '' }));
     /* fotos: FOTOS/<GRUPO>/<CD>_<clave>/foto_N.jpg */
     const fotos = [];
