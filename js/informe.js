@@ -94,7 +94,7 @@
     let RP = null;
     if (opt.energia) { RP = GSCALC.predio(E.S.predio && { ...E.S.predio, zonas: E.S.zonas }); if (!(RP.kwhMes > 0)) RP = null; }
     if (RP) {
-      const items = [[fmt(RP.kwhMes, 0), 'Energía estimada (kWh/mes)'], [fmt(RP.recuperacionKwhTotal, 0), 'Recuperación proyectada (kWh)']];
+      const items = [[fmt(RP.recuperacionKwhMes, 0), 'Energía estimada a recuperar (kWh/mes)']];
       if (RP.valorCop > 0) items.push(['$ ' + fmt(RP.valorCop, 0), 'Valor de referencia']);
       b += EMPTY + kpi(items) + NOTE(GSCAT.PIE_RECUPERACION);
     }
@@ -118,12 +118,12 @@
     const obs = lineas(inf.obs);
     if (opt.obs && obs.length) { b += EMPTY + SUB('Hallazgos identificados'); b += tabla([2600, 7038], ['Categoría', 'Hallazgo'], obs.map(l => { const m = l.match(/^([^:]{2,40}):\s*(.+)$/); return m ? [m[1], m[2]] : ['Observación', l]; })); }
     if (RP) {
-      b += EMPTY + SUB('Energía estimada y recuperación proyectada');
+      b += EMPTY + SUB('Energía estimada a recuperar');
       b += tabla([3200, 1900, 1500, 1500, 1538], ['Zona', 'Uso', 'Área (m²)', 'kW', 'kWh/mes'], RP.zonas.map(z => [z.nombre, z.uso, fmt(z.r.area, 0), fmt(z.r.demandaKw, 1), fmt(z.r.kwhMes, 0)]), [2, 3, 4]);
       b += NOTE(`Consumo registrado: ${fmt(RP.registradoKwhMes, 0)} kWh/mes · Meses: ${E.S.predio.meses || 0}.`);
     }
     const cdT = E.S.cd && +E.S.cd.kva > 0 ? GSCALC.transformador(E.S.cd) : null;
-    if (opt.energia && cdT && cdT.noRegistradoKwhMes > 0) { b += SUB('Alternativa por capacidad del transformador'); b += tabla([3000, 2200, 2200, 2238], ['CD', 'Entra (kWh/mes)', 'No registrada (kWh/mes)', 'Recuperación (kWh)'], [[E.S.cd.nombre || '—', fmt(cdT.entraKwhMes, 0), fmt(cdT.noRegistradoKwhMes, 0), fmt(cdT.recuperacionKwhTotal, 0)]], [1, 2, 3]) + NOTE(GSCAT.PIE_RECUPERACION); }
+    if (opt.energia && cdT && cdT.noRegistradoKwhMes > 0) { b += SUB('Alternativa por capacidad del transformador'); b += tabla([3600, 2600, 3438], ['CD', 'Entra (kWh/mes)', 'Energía estimada a recuperar (kWh/mes)'], [[E.S.cd.nombre || '—', fmt(cdT.entraKwhMes, 0), fmt(cdT.noRegistradoKwhMes, 0)]], [1, 2]) + NOTE(GSCAT.PIE_RECUPERACION); }
     /* media */
     const media = [], relsX = []; let nm = 0;
     const addMedia = (blob, ext) => { nm++; const rid = 'rIdG' + nm, ruta = `media/g${nm}.${ext}`; media.push([ruta, blob]); relsX.push(`<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${ruta}"/>`); return rid; };

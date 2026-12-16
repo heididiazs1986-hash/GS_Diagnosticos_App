@@ -58,9 +58,9 @@
       z.r.items.forEach((it, ei) => { const a = $(`[data-o="eq.${zi}.${ei}.kw"]`), c = $(`[data-o="eq.${zi}.${ei}.kwh"]`); if (a) a.textContent = fmt(it.r.demandaKw, 2); if (c) c.textContent = fmt(it.r.kwhMes, 0); });
       const t = $(`[data-o="z.${zi}.res"]`); if (t) t.textContent = `${fmt(z.r.demandaKw, 1)} kW · ${fmt(z.r.kwhMes, 0)} kWh/mes`;
     });
-    $('#kpis').innerHTML = [['Energía estimada', fmt(R.kwhMes, 0) + ' kWh/mes', 1], ['Demanda', fmt(R.demandaKw, 1) + ' kW'], ['Factor de potencia', R.kwhMes ? fmt(R.fpPromedio, 2) : '—'], ['Recuperación proyectada', fmt(R.recuperacionKwhTotal, 0) + ' kWh', 1], ['Valor estimado', R.valorCop ? '$ ' + fmt(R.valorCop, 0) : '—']].map(k => `<div class="kpi ${k[2] ? 'o' : ''}"><b>${k[1]}</b><span>${k[0]}</span></div>`).join('');
+    $('#kpis').innerHTML = [['Energía estimada a recuperar', fmt(R.recuperacionKwhMes, 0) + ' kWh/mes', 1], ['Demanda', fmt(R.demandaKw, 1) + ' kW'], ['Factor de potencia', R.kwhMes ? fmt(R.fpPromedio, 2) : '—'], ['Valor estimado', R.valorCop ? '$ ' + fmt(R.valorCop, 0) : '—']].map(k => `<div class="kpi ${k[2] ? 'o' : ''}"><b>${k[1]}</b><span>${k[0]}</span></div>`).join('');
     $('#uso').innerHTML = `<table><thead><tr><th>Uso</th><th>Área (m²)</th><th>kWh/mes</th><th>Participación</th></tr></thead><tbody>${Object.entries(R.porUso).sort((a, b) => b[1].kwh - a[1].kwh).map(([u, v]) => `<tr><td>${esc(u)}</td><td class="r">${fmt(v.area, 0)}</td><td class="r">${fmt(v.kwh, 0)}</td><td class="r">${fmt(v.pct, 1)} %</td></tr>`).join('')}</tbody></table>`;
-    const T = GSCALC.transformador(S.cd); $('#kpisCd').innerHTML = [['Entra al circuito', fmt(T.entraKwhMes, 0) + ' kWh/mes'], ['Pérdidas técnicas', fmt(T.tecnicasKwhMes, 0) + ' kWh/mes'], ['No registrado', fmt(T.noRegistradoKwhMes, 0) + ' kWh/mes', 1], ['Recuperación proyectada', fmt(T.recuperacionKwhTotal, 0) + ' kWh', 1], ['Valor estimado', T.valorCop ? '$ ' + fmt(T.valorCop, 0) : '—']].map(k => `<div class="kpi ${k[2] ? 'o' : ''}"><b>${k[1]}</b><span>${k[0]}</span></div>`).join('');
+    const T = GSCALC.transformador(S.cd); $('#kpisCd').innerHTML = [['Entra al circuito', fmt(T.entraKwhMes, 0) + ' kWh/mes'], ['Pérdidas técnicas', fmt(T.tecnicasKwhMes, 0) + ' kWh/mes'], ['Energía estimada a recuperar', fmt(T.noRegistradoKwhMes, 0) + ' kWh/mes', 1], ['Valor estimado', T.valorCop ? '$ ' + fmt(T.valorCop, 0) : '—']].map(k => `<div class="kpi ${k[2] ? 'o' : ''}"><b>${k[1]}</b><span>${k[0]}</span></div>`).join('');
     memoria(R);
   }
   function memoria(R) {
@@ -191,8 +191,8 @@
       const q = kwhUnc(r); o.calc = (o.calc || 0) + 1; if (q.hayNeg) o.neg++; o.kwh += q.res + q.neg;
     });
     const f = Object.values(g).sort((a, b) => es(a.l, b.l) || es(a.s, b.s)), T = f.reduce((t, o) => { for (const k of ['reg', 'unc', 'sd', 'neg', 'calc', 'kwh']) t[k] += o[k]; return t; }, { reg: 0, unc: 0, sd: 0, neg: 0, calc: 0, kwh: 0 });
-    const tr = (o, b) => `<tr${b ? ' style="font-weight:700"' : ''}><td>${esc(o.l)}</td><td>${esc(o.s)}</td><td class="r">${o.reg}</td><td class="r">${o.unc}</td><td class="r">${o.sd}</td><td class="r">${o.neg}</td><td class="r">${fmt(o.kwh, 0)}</td><td class="r">${fmt(o.kwh * meses, 0)}</td><td class="r">${tar ? '$ ' + fmt(o.kwh * meses * tar, 0) : '—'}</td></tr>`;
-    return { f, T, html: `<div class="card"><h3>Resumen por localidad y sector</h3><table><thead><tr><th>Localidad</th><th>Sector</th><th>Registros</th><th>UNC</th><th>Con servicio directo</th><th>Con negocio estándar</th><th>kWh/mes estimados</th><th>Recuperación (kWh)</th><th>Valor</th></tr></thead><tbody>${f.map(o => tr(o)).join('')}${tr({ l: 'Total', s: '', ...T }, 1)}</tbody></table><div class="bar noprint" style="margin-top:8px"><button id="btnCsvLoc">Descargar CSV</button></div></div>` };
+    const tr = (o, b) => `<tr${b ? ' style="font-weight:700"' : ''}><td>${esc(o.l)}</td><td>${esc(o.s)}</td><td class="r">${o.reg}</td><td class="r">${o.unc}</td><td class="r">${o.sd}</td><td class="r">${o.neg}</td><td class="r">${fmt(o.kwh, 0)}</td><td class="r">${tar ? '$ ' + fmt(o.kwh * meses * tar, 0) : '—'}</td></tr>`;
+    return { f, T, html: `<div class="card"><h3>Resumen por localidad y sector</h3><table><thead><tr><th>Localidad</th><th>Sector</th><th>Registros</th><th>UNC</th><th>Con servicio directo</th><th>Con negocio estándar</th><th>Energía estimada a recuperar (kWh/mes)</th><th>Valor</th></tr></thead><tbody>${f.map(o => tr(o)).join('')}${tr({ l: 'Total', s: '', ...T }, 1)}</tbody></table><div class="bar noprint" style="margin-top:8px"><button id="btnCsvLoc">Descargar CSV</button></div></div>` };
   }
   function renderDiag() {
     setTimeout(() => window.dispatchEvent(new Event('gse-datos')), 0);
@@ -214,7 +214,7 @@
   };
   $('#diagBody').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.id === 'btnCsvLoc') { const R = resumenLoc(), m = +(S.predio && S.predio.meses) || 0, q = v => '"' + String(v).replace(/"/g, '""') + '"'; const csv = [['Localidad', 'Sector', 'Registros', 'UNC', 'Con servicio directo', 'Con negocio estándar', 'kWh/mes estimados', 'Recuperación kWh']].concat(R.f.map(o => [o.l, o.s, o.reg, o.unc, o.sd, o.neg, Math.round(o.kwh), Math.round(o.kwh * m)])).map(x => x.map(q).join(';')).join('\n'); bajar(new Blob(['\ufeff' + csv], { type: 'text/csv' }), nom() + '_localidad_sector.csv'); return; }
+    if (b.id === 'btnCsvLoc') { const R = resumenLoc(), m = +(S.predio && S.predio.meses) || 0, q = v => '"' + String(v).replace(/"/g, '""') + '"'; const csv = [['Localidad', 'Sector', 'Registros', 'UNC', 'Con servicio directo', 'Con negocio estándar', 'Energía estimada a recuperar (kWh/mes)']].concat(R.f.map(o => [o.l, o.s, o.reg, o.unc, o.sd, o.neg, Math.round(o.kwh)])).map(x => x.map(q).join(';')).join('\n'); bajar(new Blob(['\ufeff' + csv], { type: 'text/csv' }), nom() + '_localidad_sector.csv'); return; }
     if (accionFoto(e)) return;
     if (b.dataset.uadd != null) { uncPend = +b.dataset.uadd; $('#fileUnc').click(); return; }
     if (b.dataset.uzona != null) {

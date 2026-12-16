@@ -30,8 +30,8 @@
 <div class="row" style="margin-top:8px"><button data-sadd="${s.id}">Agregar negocio</button><button data-sene="${s.id}">Agregar a Energía</button></div>
 <div class="kpis" style="margin-top:10px" data-o="kp.${s.id}">${kp(s, r)}</div><datalist id="dlL">${locs.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="dlS">${secs.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
   }
-  const kp = (s, r) => [['Residenciales', fmt(r.res) + ' × ' + fmt(r.vv) + ' kWh'], ['Negocios', fmt(r.nn)], ['Energía estimada', fmt(r.kwh) + ' kWh/mes', 1], ['Recuperación proyectada', fmt(r.rec) + ' kWh', 1], ['Valor estimado', r.val ? '$ ' + fmt(r.val) : '—']].map(k => `<div class="kpi ${k[2] ? 'o' : ''}"><b>${k[1]}</b><span>${k[0]}${r.exceso && k[0] === 'Negocios' ? ' · superan los predios' : ''}</span></div>`).join('');
-  const tot = () => { const T = L.reduce((t, s) => { const r = calc(s); t.kwh += r.kwh; t.rec += r.rec; t.p += +s.predios || 0; t.n += r.nn; return t; }, { kwh: 0, rec: 0, p: 0, n: 0 }); return [[T.p, 'Predios construidos'], [T.n, 'Negocios'], [T.kwh, 'kWh/mes estimados'], [T.rec, 'Recuperación (kWh)']].map(k => `<div class="kpi w"><span class="big">${fmt(k[0])}</span><span>${k[1]}</span></div>`).join(''); };
+  const kp = (s, r) => [['Residenciales', fmt(r.res) + ' × ' + fmt(r.vv) + ' kWh'], ['Negocios', fmt(r.nn)], ['Energía estimada a recuperar', fmt(r.kwh) + ' kWh/mes', 1], ['Valor estimado', r.val ? '$ ' + fmt(r.val) : '—']].map(k => `<div class="kpi ${k[2] ? 'o' : ''}"><b>${k[1]}</b><span>${k[0]}${r.exceso && k[0] === 'Negocios' ? ' · superan los predios' : ''}</span></div>`).join('');
+  const tot = () => { const T = L.reduce((t, s) => { const r = calc(s); t.kwh += r.kwh; t.rec += r.rec; t.p += +s.predios || 0; t.n += r.nn; return t; }, { kwh: 0, rec: 0, p: 0, n: 0 }); return [[T.p, 'Predios construidos'], [T.n, 'Negocios'], [T.kwh, 'Energía estimada a recuperar (kWh/mes)']].map(k => `<div class="kpi w"><span class="big">${fmt(k[0])}</span><span>${k[1]}</span></div>`).join(''); };
   function pinta() {
     const el = $('#sectores'); if (!el) return;
     el.innerHTML = `<div class="ph"><div><small>GESTIÓN SOCIAL · CONTROL PÉRDIDAS SUR</small><h1>Sectores</h1></div><span class="sp"></span><button class="pri" id="sNuevo">Nuevo sector</button><button id="sCsv">Descargar CSV</button></div>
@@ -64,7 +64,7 @@
       G.S.zonas.push(...nz); G.S.predio.nombre = G.S.predio.nombre || nom; G.S.predio.meses = G.S.predio.meses || s.meses; G.S.predio.tarifa = G.S.predio.tarifa || s.tarifa; G.guardar(); G.renderEnergia(); G.abrirTab('energia');
     }
     else if (b.id === 'sCsv') {
-      const q = v => '"' + String(v).replace(/"/g, '""') + '"', f = [['Localidad', 'Sector', 'Predios construidos', 'Negocios', 'kWh/mes estimados', 'Recuperación kWh', 'Valor']].concat(L.map(s => { const r = calc(s); return [s.loc, s.sec, s.predios, r.nn, Math.round(r.kwh), Math.round(r.rec), Math.round(r.val)]; }));
+      const q = v => '"' + String(v).replace(/"/g, '""') + '"', f = [['Localidad', 'Sector', 'Predios construidos', 'Negocios', 'Energía estimada a recuperar (kWh/mes)', 'Valor']].concat(L.map(s => { const r = calc(s); return [s.loc, s.sec, s.predios, r.nn, Math.round(r.kwh), Math.round(r.val)]; }));
       G.bajar(new Blob(['\ufeff' + f.map(x => x.map(q).join(';')).join('\n')], { type: 'text/csv' }), G.nom() + '_sectores.csv');
     }
   });
