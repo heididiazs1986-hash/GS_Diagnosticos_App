@@ -6,10 +6,11 @@
 <link rel="stylesheet" href="styles.css?v=1">
 </head><body>
 <header class="top"><img src="img/gs-mark.svg" alt=""><b>GS Engineering</b>
-<nav id="tabs"><button data-t="energia" class="on">Energía</button><button data-t="fotos">Fotos y mapa</button></nav>
+<nav id="tabs"><button data-t="diag" class="on">Diagnóstico</button><button data-t="energia">Energía</button><button data-t="fotos">Fotos y mapa</button></nav>
 <span class="sp"></span><button id="btnGuardar" class="ghost">Guardar proyecto</button><button id="btnAbrir" class="ghost">Abrir proyecto</button><input id="fileProy" type="file" accept=".json" hidden></header>
 <main>
-<section id="energia" class="tab on"></section>
+<section id="diag" class="tab on"><div class="bar"><button id="btnZip" class="pri">Cargar ZIP de GS Diagnósticos</button><input id="fileZip" type="file" accept=".zip" hidden><span id="diagInfo" class="muted"></span></div><div id="diagBody"></div></section>
+<section id="energia" class="tab"></section>
 <section id="fotos" class="tab"><div class="bar"><button id="btnFotos" class="pri">Cargar fotos</button><input id="fileFotos" type="file" accept="image/jpeg" multiple hidden>
 <button id="btnKmz">Descargar KMZ</button><button id="btnKml">Descargar KML</button><button id="btnPresentar">Vista de reunión</button><span id="fotosInfo" class="muted"></span></div>
 <div class="split"><div id="lista"></div><div id="mapWrap"><div id="map"></div></div></div></section>
@@ -17,5 +18,5 @@
 <footer>Desarrollado por Heidi Díaz</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="vendor/jszip.min.js"></script>
-<script src="js/calc.js?v=1"></script><script src="js/exif.js?v=1"></script><script src="js/kmz.js?v=1"></script><script src="js/app.js?v=1"></script>
+<script src="js/calc.js?v=1"></script><script src="js/exif.js?v=1"></script><script src="js/kmz.js?v=1"></script><script src="js/importar.js?v=1"></script><script src="js/app.js?v=1"></script>
 </body></html>

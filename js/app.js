@@ -123,5 +123,27 @@
   $('#btnKml').onclick = () => bajar(new Blob([GSKMZ.kml(S.predio.nombre || 'Fotos', fotos.map(f => ({ ...f, archivo: f.nombre })))], { type: 'application/vnd.google-earth.kml+xml' }), nom() + '.kml');
   $('#btnPresentar').onclick = () => { document.body.classList.add('present'); setTimeout(() => map.invalidateSize(), 80); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('present')) { document.body.classList.remove('present'); setTimeout(() => map.invalidateSize(), 80); } });
+
+  /* ---------- Diagnóstico (ZIP de GS Diagnósticos) ---------- */
+  let D = { regs: [], cds: [] };
+  const obsEd = JSON.parse(localStorage.getItem('gse-obs') || '{}');
+  function renderDiag() {
+    if (!D.regs.length) { $('#diagBody').innerHTML = ''; return; }
+    const cdh = D.cds.map(c => `<div class="kpi"><b>${esc(c.cd)}</b><span>${esc(c.est)} estructuras · ${esc(c.cli)} clientes · ${esc(c.unc)} UNC · ${esc(c.kva)} kVA</span></div>`).join('');
+    const rows = D.regs.map((r, i) => `<tr><td>${esc(r.tipo)}</td><td>${esc(r.cd)}</td><td>${esc(r.pf)}</td><td>${esc(r.estado)}${r.servicio ? ' · servicio directo ' + esc(r.servicio) : ''}</td><td><textarea data-obs="${i}" rows="3" style="width:100%">${esc(obsEd[r.id + r.fecha] ?? r.obs)}</textarea></td></tr>`).join('');
+    $('#diagBody').innerHTML = `<div class="kpis" style="margin-bottom:12px">${cdh}</div><div class="card"><table><thead><tr><th>Tipo</th><th>CD</th><th>Punto físico</th><th>Estado</th><th style="width:55%">Observación técnico-social</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    $('#diagInfo').textContent = `${D.regs.length} registros · ${fotos.length} fotos`;
+  }
+  $('#btnZip').onclick = () => $('#fileZip').click();
+  $('#fileZip').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const r = await GSIMP.leer(await JSZip.loadAsync(f)); D = r;
+      r.fotos.forEach(x => { x.url = URL.createObjectURL(x.blob); x.pie = caps[x.key] || x.pie; });
+      fotos = fotos.filter(x => !/^zip:/.test(x.key)).concat(r.fotos); listaFotos(); initMap(); pintar(); renderDiag();
+    } catch (x) { alert('No se pudo leer el ZIP: ' + x.message); }
+    e.target.value = '';
+  };
+  $('#diagBody').addEventListener('input', e => { const i = e.target.dataset.obs; if (i == null) return; const r = D.regs[i]; obsEd[r.id + r.fecha] = e.target.value; try { localStorage.setItem('gse-obs', JSON.stringify(obsEd)); } catch (x) { } });
   renderEnergia();
 })();
