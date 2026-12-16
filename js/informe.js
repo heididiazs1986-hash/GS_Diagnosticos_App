@@ -168,7 +168,7 @@
   function render() {
     const E = G(), esc = E.esc, inf = E.S.informe || {}, R = E.resumenLoc();
     const RP = GSCALC.predio(E.S.predio && { ...E.S.predio, zonas: E.S.zonas }), chk = (k, t) => `<label><input type="checkbox" data-inf-opt="${k}" ${OPT[k] ? 'checked' : ''}> ${t}</label>`;
-    $('#informes').innerHTML = `<div class="ph"><div><small>CONTROL PÉRDIDAS SUR</small><h1>Informes</h1></div></div>
+    $('#informes').innerHTML = `<div class="ph"><div><small>GESTIÓN SOCIAL · CONTROL PÉRDIDAS SUR</small><h1>Informes</h1></div></div>
 <div class="pgrid"><div class="card"><h3>Informe de diagnóstico</h3><div class="kpis"><div class="kpi"><b>${E.D.regs.length ? new Set(E.D.regs.map(r => r.cd)).size : 0}</b>CD</div><div class="kpi"><b>${E.D.regs.filter(r => r.tipo === 'UNC').length}</b>Predios UNC</div><div class="kpi o"><b>${E.fmt(RP.kwhMes, 0)} kWh/mes</b>Energía estimada</div><div class="kpi o"><b>${E.fmt(RP.recuperacionKwhTotal, 0)} kWh</b>Recuperación proyectada</div></div>
 <p class="muted" style="margin-top:8px"><i>${esc(GSCAT.PIE_RECUPERACION)}</i></p><p class="muted">${esc(estado)}</p></div>
 <div class="card"><h3>Contenido</h3><div class="row" style="flex-direction:column;align-items:start;gap:6px"><label class="f">Formato<select disabled><option>Formato Enel</option></select></label>${chk('obs', 'Observaciones técnico-sociales')}${chk('fotos', 'Fotos con pie de imagen')}${chk('energia', 'Cálculo de energía')}${chk('mapa', 'Mapa de ubicación')}</div>
