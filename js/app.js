@@ -132,8 +132,8 @@
   const obsEd = JSON.parse(localStorage.getItem('gse-obs') || '{}');
   function renderDiag() {
     if (!D.regs.length) { $('#diagBody').innerHTML = ''; return; }
-    const cdh = D.cds.map(c => `<div class="kpi"><b>${esc(c.cd)}</b><span>${esc(c.est)} estructuras · ${esc(c.cli)} clientes · ${esc(c.unc)} UNC · ${esc(c.kva)} kVA</span></div>`).join('');
-    const rows = D.regs.map((r, i) => `<tr><td>${esc(r.tipo)}</td><td>${esc(r.cd)}</td><td>${esc(r.pf)}</td><td>${esc(r.estado)}${r.servicio ? ' · servicio directo ' + esc(r.servicio) : ''}</td><td><textarea data-obs="${i}" rows="3" style="width:100%">${esc(obsEd[r.id + r.fecha] ?? r.obs)}</textarea></td></tr>`).join('');
+    const cdh = D.cds.map(c => `<div class="kpi"><b>${esc(c.cd)}</b><span>${esc(c.est)} estructuras · ${esc(c.cli)} clientes · ${esc(c.unc)} UNC · ${esc(c.kva)} kVA</span><button data-cd="${esc(c.cd)}" data-kva="${esc(c.kva)}" class="noprint">Usar en alternativa por transformador</button></div>`).join('');
+    const rows = D.regs.map((r, i) => `<tr><td>${esc(r.tipo)}</td><td>${esc(r.cd)}</td><td>${esc(r.pf)}</td><td>${esc(r.estado)}${r.servicio ? ' · servicio directo ' + esc(r.servicio) : ''}${r.usoPct && r.usoPct.length ? `<br><span class="muted">Uso mixto: ${r.usoPct.map(x => esc(x[0]) + ' ' + x[1] + '%').join(', ')}</span> <button data-mix="${i}" class="noprint">Crear zonas</button>` : ''}</td><td><textarea data-obs="${i}" rows="3" style="width:100%">${esc(obsEd[r.id + r.fecha] ?? r.obs)}</textarea></td></tr>`).join('');
     $('#diagBody').innerHTML = `<div class="kpis" style="margin-bottom:12px">${cdh}</div><div class="card"><table><thead><tr><th>Tipo</th><th>CD</th><th>Punto físico</th><th>Estado</th><th style="width:55%">Observación técnico-social</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     $('#diagInfo').textContent = `${D.regs.length} registros · ${fotos.length} fotos`;
   }
@@ -147,6 +147,16 @@
     } catch (x) { alert('No se pudo leer el ZIP: ' + x.message); }
     e.target.value = '';
   };
+  $('#diagBody').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.cd != null) { S.cd.nombre = b.dataset.cd; S.cd.kva = parseFloat(String(b.dataset.kva).replace(',', '.')) || 0; guardar(); renderEnergia(); document.querySelector('#tabs button[data-t=energia]').click(); }
+    else if (b.dataset.mix != null) {
+      const r = D.regs[b.dataset.mix], tot = parseFloat(String(prompt('Área total del predio (m²)', '100') || '').replace(',', '.')); if (!tot) return;
+      if (S.zonas.length === 1 && !(+S.zonas[0].area) && S.zonas[0].equipos.every(q => !(+q.valor))) S.zonas = [];
+      r.usoPct.forEach(([u, n]) => S.zonas.push({ nombre: (r.pf || 'Predio') + ' · ' + u, uso: u, area: Math.round(tot * n) / 100, metodo: 'equipos', densidadWm2: 0, fu: 1, horas: 8, dias: 26, fp: 0.9, fsim: 1, equipos: [] }));
+      S.predio.nombre = S.predio.nombre || r.pf; guardar(); renderEnergia(); document.querySelector('#tabs button[data-t=energia]').click();
+    }
+  });
   $('#diagBody').addEventListener('input', e => { const i = e.target.dataset.obs; if (i == null) return; const r = D.regs[i]; obsEd[r.id + r.fecha] = e.target.value; try { localStorage.setItem('gse-obs', JSON.stringify(obsEd)); } catch (x) { } });
   renderEnergia();
 })();
