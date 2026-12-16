@@ -9,7 +9,8 @@
   let L = []; try { L = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { }
   const C = () => window.GS.C, OPEN = new Set(), uid = () => Math.random().toString(36).slice(2, 9);
   const gs = s => s.g = s.g || { terr: {}, terrObs: '', topics: [], meeting: 'No', gObs: '', next: '', hall: [], pers: [], pend: [], estrato: '', hab: '', hog: '' };
-  const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) { } };
+  const PEND = new Map(), nk = x => String(x || '').trim().toUpperCase();
+  const guardar = () => { PEND.forEach((s, k) => { if (!L.includes(s)) L.push(s); PEND.delete(k); }); try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) { } };
   const cat = () => [...GSCAT.CAT].sort((a, b) => es(a.nombre, b.nombre));
   const kwhNeg = id => { try { const z = GSCAT.nuevaZona(id); return z ? GSCALC.zona(z).kwhMes : 0; } catch (e) { return 0; } };
   const nuevo = () => ({ id: Date.now().toString(36), loc: '', sec: '', predios: 0, meses: (E().S.predio && E().S.predio.meses) || 0, tarifa: (E().S.predio && E().S.predio.tarifa) || 0, neg: [] });
@@ -30,7 +31,7 @@
     return `<div class="card sec" data-id="${s.id}"><div class="row"><label class="f w3">Localidad<input data-s="${s.id}.loc" list="dlL" value="${esc(s.loc)}"></label><label class="f w3">Sector (barrio)<input data-s="${s.id}.sec" list="dlS" value="${esc(s.sec)}"></label>${num(s, 'predios', 'Predios construidos')}${num(s, 'meses', 'Meses a recuperar')}${tarSel(s)}${num(s, 'tarifa', 'Tarifa ($/kWh)')}<span class="sp"></span><button class="x" data-sdel="${s.id}">Eliminar sector</button></div>
 <div style="overflow:auto;margin-top:8px"><table><thead><tr><th>Negocio</th><th>Cantidad</th><th class="r">kWh/mes c/u</th><th class="r">kWh/mes</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
 <div class="row" style="margin-top:8px"><button data-sadd="${s.id}">Agregar negocio</button><button data-sene="${s.id}">Agregar a Energía</button></div>
-<div class="kpis" style="margin-top:10px" data-o="kp.${s.id}">${kp(s, r)}</div>${gest(s)}<datalist id="dlL">${locs.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="dlS">${secs.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
+<div class="kpis" style="margin-top:10px" data-o="kp.${s.id}">${kp(s, r)}</div><datalist id="dlL">${locs.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="dlS">${secs.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
   }
   const op = k => OPEN.has(k) ? ' open' : '';
   const fold = (s, k, t, inner, n) => `<details class="fold" data-gfold="${s.id}:${k}" ${op(s.id + ':' + k)}><summary>${t}${n ? ` <b>${n}</b>` : ''}</summary>${inner}</details>`;
@@ -57,7 +58,10 @@ ${fold(s, 'pen', 'Pendientes', pend + `<div class="row" style="margin-top:8px"><
 <div class="kpis" style="margin-bottom:12px" id="sTot">${tot()}</div>${L.map(card).join('')}<footer>Desarrollado por Heidi Díaz</footer>`;
   }
   const refrescaCard = s => { const tt = $('#sTot'); if (tt) tt.innerHTML = tot(); const r = calc(s), el = $(`[data-o="kp.${s.id}"]`); if (el) el.innerHTML = kp(s, r); r.filas.forEach((f, i) => { const c = $(`[data-o="k.${s.id}.${i}"]`); if (c) c.textContent = fmt(f.kwh); }); };
-  const get = id => L.find(x => x.id === id);
+  const get = id => L.find(x => x.id === id) || [...PEND.values()].find(x => x.id === id);
+  const asegura = (loc, sec) => { const k = nk(loc) + '|' + nk(sec); let s = L.find(x => nk(x.loc) + '|' + nk(x.sec) === k); if (!s) { s = PEND.get(k); if (!s) { s = Object.assign(nuevo(), { loc: String(loc).trim(), sec: String(sec).trim() }); PEND.set(k, s); } } return s; };
+  const redibuja = el => { const b = el && el.closest && el.closest('.gest'); if (b) { const s = get(b.dataset.sid); if (s) b.innerHTML = gest(s); } else pinta(); };
+  window.GSSEC = { html: (loc, sec) => { if (!String(loc || '').trim() || !String(sec || '').trim()) return ''; const s = asegura(loc, sec); return `<div class="gest" data-sid="${s.id}">${gest(s)}</div>`; } };
   const gset = (id, f, v) => { const s = get(id); if (s) { gs(s)[f] = v; guardar(); } };
   document.addEventListener('input', e => {
     const d = e.target.dataset || {};
@@ -70,15 +74,15 @@ ${fold(s, 'pen', 'Pendientes', pend + `<div class="row" style="margin-top:8px"><
     const d = e.target.dataset || {};
     if (d.gs) { const [id, f] = d.gs.split('|'); return gset(id, f, e.target.value); }
     if (d.gl) { const [id, l, i, k] = d.gl.split('|'), s = get(id); if (s) { gs(s)[l][+i][k] = e.target.value; guardar(); } return; }
-    if (d.gc) { const [id, campo] = d.gc.split('|'), s = get(id), g = gs(s), v = e.target.value; const cur = campo === 'topics' ? g.topics : (g.terr[campo.split(':')[1]] = g.terr[campo.split(':')[1]] || []); const n = e.target.checked ? [...cur, v] : cur.filter(x => x !== v); if (campo === 'topics') g.topics = n; else g.terr[campo.split(':')[1]] = n; guardar(); return pinta(); }
+    if (d.gc) { const [id, campo] = d.gc.split('|'), s = get(id), g = gs(s), v = e.target.value; const cur = campo === 'topics' ? g.topics : (g.terr[campo.split(':')[1]] = g.terr[campo.split(':')[1]] || []); const n = e.target.checked ? [...cur, v] : cur.filter(x => x !== v); if (campo === 'topics') g.topics = n; else g.terr[campo.split(':')[1]] = n; guardar(); return redibuja(e.target); }
     if (d.sn) { const [id, i] = d.sn.split('.'), s = get(id); s.neg[+i].cat = e.target.value; guardar(); pinta(); }
     else if (d.st) { const s = get(d.st); if (e.target.value) { s.tarifa = +e.target.value; guardar(); pinta(); } }
   });
   document.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b || !b.closest('#sectores')) return; const d = b.dataset, G = E();
-    if (d.gm) { const [id, v] = d.gm.split('|'); gset(id, 'meeting', v); return pinta(); }
-    if (d.gadd) { const [id, l] = d.gadd.split('|'), g = gs(get(id)); g[l].push(l === 'hall' ? { id: uid(), cat: '', txt: '' } : l === 'pers' ? { id: uid(), name: '', role: '', phone: '', notes: '' } : { id: uid(), text: '', resp: 'ENEL', status: 'Abierto', date: '' }); OPEN.add(id + ':' + l.replace('hall', 'hall').replace('pers', 'per').replace('pend', 'pen')); guardar(); return pinta(); }
-    if (d.gdel) { const [id, l, i] = d.gdel.split('|'); gs(get(id))[l].splice(+i, 1); guardar(); return pinta(); }
+    const b = e.target.closest('button'); if (!b || !b.closest('#sectores, .gest')) return; const d = b.dataset, G = E();
+    if (d.gm) { const [id, v] = d.gm.split('|'); gset(id, 'meeting', v); return redibuja(b); }
+    if (d.gadd) { const [id, l] = d.gadd.split('|'), g = gs(get(id)); g[l].push(l === 'hall' ? { id: uid(), cat: '', txt: '' } : l === 'pers' ? { id: uid(), name: '', role: '', phone: '', notes: '' } : { id: uid(), text: '', resp: 'ENEL', status: 'Abierto', date: '' }); OPEN.add(id + ':' + l.replace('hall', 'hall').replace('pers', 'per').replace('pend', 'pen')); guardar(); return redibuja(b); }
+    if (d.gdel) { const [id, l, i] = d.gdel.split('|'); gs(get(id))[l].splice(+i, 1); guardar(); return redibuja(b); }
     if (b.id === 'sNuevo') { L.push(nuevo()); guardar(); pinta(); }
     else if (d.sdel) { if (confirm('¿Eliminar el sector?')) { L = L.filter(x => x.id !== d.sdel); guardar(); pinta(); } }
     else if (d.sadd) { const s = get(d.sadd); s.neg.push({ cat: cat()[0].id, cant: 0 }); guardar(); pinta(); }

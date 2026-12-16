@@ -147,10 +147,12 @@
     }
     h += `</div><div class="row" style="margin-top:10px">${txt('Latitud', 'Latitud (Y)', { m: 'decimal', c: 'w2' })}${txt('Longitud', 'Longitud (X)', { m: 'decimal', c: 'w2' })}${M.clase !== 'Estructura' ? txt('LongitudNodo', 'Longitud al nodo (m)', { m: 'decimal', c: 'w2' }) : ''}<button id="mFotos">Fotos (${F2fotos()})</button><input id="mFile" type="file" accept="image/*" multiple hidden>${M.files.map((f, i) => `<span class="est">${esc(f.name)} <button class="x" data-mfx="${i}">✕</button></span>`).join('')}</div>
 <label class="f" style="margin-top:8px">Observaciones<textarea data-f="Observaciones" rows="3" style="width:100%">${esc(F.Observaciones)}</textarea></label>
+<div id="mGest" style="margin-top:12px">${gestHtml()}</div>
 <div class="row" style="margin-top:10px"><button class="pri" id="mAdd">${M.editId ? 'Guardar cambios' : M.forzar ? 'Guardar incompleto' : 'Guardar registro'}</button><button id="mCan">Cancelar</button><span class="err">${esc(M.err)}</span></div>
 <datalist id="dlLoc">${locs.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="dlSec">${secs.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="dlPf">${pfList().map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
     return h;
   }
+  const gestHtml = () => { const h = window.GSSEC && F ? window.GSSEC.html(F.Localidad, F.Barrio) : ''; return h ? `<b class="sub">Gestión del sector · ${esc(F.Barrio)}, ${esc(F.Localidad)}</b>` + h : '<b class="sub">Gestión del sector</b>'; };
   function pinta() {
     const el = $('#diagNuevo'); if (!el) return; if (!F) { el.innerHTML = ''; return; }
     const y = window.scrollY; el.innerHTML = `<div class="card"><h3>${M.editId ? 'Editar registro' : 'Nuevo registro'}</h3>${cuerpo()}</div>`; window.scrollTo(0, y);
@@ -219,6 +221,7 @@
     if (t.dataset.rq) { F[t.dataset.rq] = t.checked ? 'Sí' : 'No'; refreshObs(); return pinta(); }
     if (!k) return;
     F[k] = t.value;
+    if (k === 'Localidad' || k === 'Barrio') { const g = $('#mGest'); if (g) g.innerHTML = gestHtml(); }
     if (k === 'EstadoPredio') { const full = C.pideDatos(F.EstadoPredio), ve = C.camposPredio(F.EstadoPredio); if (!full) F.Nombres = F.Identificacion = F.Contacto = ''; if (!ve.poblacion) F.TipoPoblacion = ''; if (!ve.documento) F.DocPropiedad = ''; C.UNC_REQ.forEach(x => F[x[0]] = ve.norma ? F[x[0]] || 'No' : 'No'); M.tocada = false; refreshObs(); return pinta(); }
     if (k === 'TipoNodo' || k === 'MaterialNodo') { F.CaracteristicasNodo = ''; const ok = [C.EST_SIN, ...C.EST_COMUN, ...(C.EST_MAT[F.MaterialNodo] || []), ...C.EST_CD]; F.Novedades = split(F.Novedades).filter(x => ok.includes(x)).join('; '); refreshObs(); return pinta(); }
     if (k === 'Uso') { refreshObs(); return pinta(); }
