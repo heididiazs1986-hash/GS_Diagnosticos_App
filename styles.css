@@ -102,3 +102,6 @@ table.zt td .w3{width:240px}table.zt td select{max-width:190px}
 .fold{border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin-top:8px;background:#fff}.fold summary{cursor:pointer;font-weight:500;color:var(--b)}.fold summary b{background:var(--bs);color:var(--b2);border-radius:10px;padding:0 8px;font-size:12px;margin-left:6px}
 .sub{font-size:12px;font-weight:500;color:var(--ink2)}.req{color:var(--p)}.seg{display:inline-flex;gap:0;margin-top:4px}.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.seg button.on{background:var(--b);color:#fff;border-color:var(--b)}
 .stack{display:block}
+
+.chip{border:1px solid #cfe0ea;background:#fff;color:var(--b);border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer}.chip.on{background:var(--b);color:#fff;border-color:var(--b)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}

@@ -57,6 +57,11 @@
     const la = parseFloat(F.Latitud), lo = parseFloat(F.Longitud), e = estructurasCd(F.Transformador).find(r => r.pf === F.PuntoFisico && r.lat != null && r.lon != null);
     F.LongitudNodo = (Number.isFinite(la) && Number.isFinite(lo) && e) ? String(Math.round(hav(la, lo, e.lat, e.lon) * 10) / 10) : F.LongitudNodo;
   }
+  /* etiquetas rápidas y campos propios (guardados en este navegador) */
+  const ld = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+  let ETQ = ld('gse-etiq-v1', []), CAMPOS = ld('gse-campos-v1', []);
+  const etqLista = () => [...new Set(C.HALLAZGO_CATS.concat(ETQ))].sort(es), etqTxt = () => split(F.Etiquetas).map(x => String(x).toUpperCase());
+  window.GSCAMPOS = { defs: () => CAMPOS, valor: (r, c) => (r.f && r.f['x_' + c.id]) || '', txt: r => CAMPOS.map(c => ({ c, v: r.f && r.f['x_' + c.id] })).filter(x => x.v).map(x => esc(x.c.nombre) + ': ' + esc(x.v)).join(' · ') };
   const L = a => a.join(' | ');
   function obsFor() {
     const d = F, pf = d.PuntoFisico, f = [], U = x => String(x).toUpperCase(), uso = () => d.Uso === 'Mixto' ? `USO MIXTO DEL PREDIO: ${L(C.usoPct(d).map(([u, n]) => `${U(u)} (${n}% DEL ÁREA)`))}.` : `USO DEL PREDIO: ${U(d.Uso)}.`;
@@ -82,7 +87,7 @@
       if (d.Macro) f.push(d.Macro === 'Sí' ? `MACROMEDIDOR INSTALADO${d.MacroEstados ? ' | ESTADO DEL MACROMEDIDOR: ' + L(split(d.MacroEstados).map(U)) : ''}` : 'SIN MACROMEDIDOR');
       if (+d.Luminarias > 0) f.push(`${d.Luminarias} LUMINARIA(S) DE ALUMBRADO PÚBLICO.`);
     }
-    return f.map(x => x.replace(/\.$/, '')).join(' | ');
+    return f.map(x => x.replace(/\.$/, '')).concat(etqTxt()).join(' | ');
   }
   const refreshObs = () => { if (M.tocada) return; F.Observaciones = obsFor(); const ta = $('[data-f=Observaciones]'); if (ta) ta.value = F.Observaciones; };
   function faltan() {
@@ -113,8 +118,11 @@
 <label class="f w2">CD<select data-m="cd"><option value="__n" ${M.cd === '__n' ? 'selected' : ''}>Nuevo CD…</option>${cds.map(c => `<option ${c === M.cd ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
     if (M.cd === '__n' || !cds.length) h += `<label class="f w2">Código del CD<input data-m="cdN" value="${esc(M.cdN)}"></label><label class="f w2">OS<input data-m="os" value="${esc(M.os)}"></label><label class="f">kVA<select data-m="kva"><option value=""></option>${opt(['5', '10', '15', '25', '30', '45', '75', '112.5', '150', '225'], M.kva)}</select></label>`;
     h += `<label class="f w3"><span>Localidad${rq(M.clase === 'Predio')}</span><input data-f="Localidad" list="dlLoc" value="${esc(F.Localidad)}" autocomplete="off"></label><label class="f w3"><span>Barrio${rq(M.clase === 'Predio')}</span><input data-f="Barrio" list="dlSec" value="${esc(F.Barrio)}" autocomplete="off"></label></div><div class="stack">`;
+    const nota = () => `<label class="f" style="margin-top:10px"><span>Nota de campo</span><textarea data-f="Observaciones" rows="3" style="width:100%" placeholder="Escribe lo que viste">${esc(F.Observaciones)}</textarea></label><div class="chips" style="margin-top:6px">${etqLista().map(x => `<button type="button" class="chip ${split(F.Etiquetas).includes(x) ? 'on' : ''}" data-etq="${esc(x)}">${esc(x)}</button>`).join('')}<span class="row" style="gap:4px"><input id="etqNew" placeholder="Nueva etiqueta" style="width:150px"><button type="button" data-etqadd="1">Agregar</button></span></div>`;
+    const propios = () => `<div style="margin-top:12px"><b class="sub">Campos propios</b><div class="row" style="margin-top:6px">${CAMPOS.map(c => c.tipo === 'lista' ? `<label class="f"><span>${esc(c.nombre)} <button type="button" class="x" data-cdel="${c.id}">Quitar</button></span><select data-f="x_${c.id}"><option value=""></option>${opt([...c.opc].sort(es), F['x_' + c.id])}</select></label>` : `<label class="f"><span>${esc(c.nombre)} <button type="button" class="x" data-cdel="${c.id}">Quitar</button></span><input data-f="x_${c.id}" ${c.tipo === 'número' ? 'type="number" step="any"' : ''} value="${esc(F['x_' + c.id] || '')}" autocomplete="off"></label>`).join('')}${M.nc ? `<label class="f"><span>Nombre</span><input id="ncN"></label><label class="f"><span>Tipo</span><select id="ncT"><option>texto</option><option>número</option><option>lista</option></select></label><label class="f w2"><span>Opciones de la lista (separadas por coma)</span><input id="ncO"></label><button type="button" class="pri" data-ncok="1">Crear campo</button><button type="button" data-ncno="1">Cancelar</button>` : `<button type="button" data-ncnew="1">+ Campo</button>`}</div></div>`;
     const pf = M.clase === 'Estructura' ? txt('PuntoFisico', 'Punto físico (nodo)', { req: 1, c: 'w2' }) : `<label class="f w2"><span>Punto físico (estructura del CD)${rq(1)}</span><input data-f="PuntoFisico" list="dlPf" value="${esc(F.PuntoFisico)}" autocomplete="off"></label>`;
     const usoPct = () => F.Uso !== 'Mixto' ? '' : `<div class="row" style="margin-top:6px">${C.USOS.map(u => `<label class="f">% ${u}<input type="number" step="any" min="0" max="100" data-f="UsoPct_${u}" value="${esc(F['UsoPct_' + u] || '')}"></label>`).join('')}</div>`;
+    h += nota();
     if (M.clase === 'Estructura') {
       const nv = split(F.Novedades), ma = split(F.MacroEstados), prim = esPrimera();
       h += `<div class="row">${sel('TipoNodo', 'Tipo de nodo', C.TIPO_NODO, { req: 1 })}${sel('MaterialNodo', 'Material', C.MATERIAL, { req: 1 })}${sel('CaracteristicasNodo', 'Características', C.CARACT[(F.TipoNodo || '') + '|' + (F.MaterialNodo || '')] || [], { req: 1, c: 'w2' })}${pf}${sel('TipoRedBT', 'Tipo de red BT', C.TIPO_RED_BT, { req: 1 })}${txt('Luminarias', 'Luminarias (AP)', { m: 'numeric', c: 'w2' })}</div>`;
@@ -146,7 +154,7 @@
       } else h += '</div>';
     }
     h += `</div><div class="row" style="margin-top:10px">${txt('Latitud', 'Latitud (Y)', { m: 'decimal', c: 'w2' })}${txt('Longitud', 'Longitud (X)', { m: 'decimal', c: 'w2' })}${M.clase !== 'Estructura' ? txt('LongitudNodo', 'Longitud al nodo (m)', { m: 'decimal', c: 'w2' }) : ''}<button id="mFotos">Fotos (${F2fotos()})</button><input id="mFile" type="file" accept="image/*" multiple hidden>${M.files.map((f, i) => `<span class="est">${esc(f.name)} <button class="x" data-mfx="${i}">✕</button></span>`).join('')}</div>
-<label class="f" style="margin-top:8px">Observaciones<textarea data-f="Observaciones" rows="3" style="width:100%">${esc(F.Observaciones)}</textarea></label>
+${propios()}
 <div id="mGest" style="margin-top:12px">${gestHtml()}</div>
 <div class="row" style="margin-top:10px"><button class="pri" id="mAdd">${M.editId ? 'Guardar cambios' : M.forzar ? 'Guardar incompleto' : 'Guardar registro'}</button><button id="mCan">Cancelar</button><span class="err">${esc(M.err)}</span></div>
 <datalist id="dlLoc">${locs.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="dlSec">${secs.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="dlPf">${pfList().map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
@@ -157,6 +165,14 @@
     const el = $('#diagNuevo'); if (!el) return; if (!F) { el.innerHTML = ''; return; }
     const y = window.scrollY; el.innerHTML = `<div class="card"><h3>${M.editId ? 'Editar registro' : 'Nuevo registro'}</h3>${cuerpo()}</div>`; window.scrollTo(0, y);
   }
+  function etqToggle(x) {
+    const cur = split(F.Etiquetas), on = cur.includes(x), X = x.toUpperCase(); F.Etiquetas = (on ? cur.filter(y => y !== x) : [...cur, x]).join('; ');
+    if (!M.tocada) refreshObs();
+    else if (on) F.Observaciones = String(F.Observaciones || '').split(' | ').filter(y => y.trim().toUpperCase() !== X).join(' | ');
+    else F.Observaciones = (F.Observaciones ? F.Observaciones + ' | ' : '') + X;
+    pinta();
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'etqNew') { e.preventDefault(); const b = $('[data-etqadd]'); if (b) b.click(); } });
   const alUsar = (cd) => { F.Transformador = cd; };
   async function agregar() {
     const G = E(), cd = (M.cd === '__n' || !M.cd ? M.cdN : M.cd).trim(), mal = faltan();
@@ -230,6 +246,12 @@
   document.addEventListener('toggle', e => { if (F && e.target.dataset && e.target.dataset.fold) { e.target.open ? M.open.add(e.target.dataset.fold) : M.open.delete(e.target.dataset.fold); } }, true);
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (F && b.dataset.etq != null) return etqToggle(b.dataset.etq);
+    if (F && b.dataset.etqadd) { const i = $('#etqNew'), v = i ? i.value.trim() : ''; if (!v) return; if (!etqLista().some(x => x.toLowerCase() === v.toLowerCase())) { ETQ.push(v); sv('gse-etiq-v1', ETQ); } if (!split(F.Etiquetas).includes(v)) etqToggle(v); else pinta(); return; }
+    if (F && b.dataset.ncnew) { M.nc = true; return pinta(); }
+    if (F && b.dataset.ncno) { M.nc = false; return pinta(); }
+    if (F && b.dataset.ncok) { const n = ($('#ncN').value || '').trim(), t = $('#ncT').value, o = ($('#ncO').value || '').split(',').map(x => x.trim()).filter(Boolean); if (!n) return; CAMPOS.push({ id: 'c' + Date.now().toString(36), nombre: n, tipo: t, opc: o }); sv('gse-campos-v1', CAMPOS); M.nc = false; return pinta(); }
+    if (F && b.dataset.cdel) { CAMPOS = CAMPOS.filter(c => c.id !== b.dataset.cdel); sv('gse-campos-v1', CAMPOS); return pinta(); }
     if (b.dataset.mac && F) { F.Macro = b.dataset.mac; if (F.Macro === 'No') F.MacroEstados = ''; refreshObs(); return pinta(); }
     if (b.dataset.mfx != null && F) { M.files.splice(+b.dataset.mfx, 1); return pinta(); }
     if (b.id === 'mCan') { F = null; M = null; pinta(); } else if (b.id === 'mAdd') agregar(); else if (b.id === 'mFotos') $('#mFile').click();
