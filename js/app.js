@@ -36,10 +36,16 @@
     else h += `<div style="overflow:auto;margin-top:8px"><table><thead><tr><th>Equipo</th><th>Tipo</th><th>Dato de placa</th><th>Valor</th><th>Fases</th><th>V</th><th>FP</th><th>Efic.</th><th>F. util.</th><th>Cant.</th><th>h/día</th><th>d/mes</th><th>kW</th><th>kWh/mes</th><th></th></tr></thead><tbody>${z.equipos.map((_, ei) => equipoRow(zi, ei)).join('')}</tbody></table><div class="row" style="margin-top:6px"><button data-add-eq="${zi}">Agregar equipo</button>${inp(b + 'fsim', 'Factor de simultaneidad')}</div></div>`;
     return h + '</div>';
   }
+  let TAR = null;
+  function selTar(p) {
+    if (!TAR) return '';
+    const l = [...TAR.tarifas].sort((a, b) => es(a.nombre, b.nombre));
+    return `<label class="f w3">Tarifa Enel · ${esc(TAR.etiqueta)}<select data-tar="${p}"><option value="">Elegir…</option>${l.map(t => `<option value="${t.valor}"${+getp(S, p + '.tarifa') === t.valor ? ' selected' : ''}>${esc(t.nombre)} · $ ${fmt(t.valor, 2)}</option>`).join('')}</select></label>`;
+  }
   function renderEnergia() {
-    $('#energia').innerHTML = `<div class="card"><h3>Predio</h3><div class="row">${inp('predio.nombre', 'Nombre o referencia', { t: 'text', cls: 'w3' })}${inp('predio.registradoKwhMes', 'Consumo registrado (kWh/mes)')}${inp('predio.meses', 'Meses a recuperar')}${inp('predio.tarifa', 'Tarifa ($/kWh)')}</div></div>
+    $('#energia').innerHTML = `<div class="card"><h3>Predio</h3><div class="row">${inp('predio.nombre', 'Nombre o referencia', { t: 'text', cls: 'w3' })}${inp('predio.registradoKwhMes', 'Consumo registrado (kWh/mes)')}${inp('predio.meses', 'Meses a recuperar')}${inp('predio.tarifa', 'Tarifa ($/kWh)')}${selTar('predio')}</div></div>
 <div id="zonas">${S.zonas.map(zonaHtml).join('')}</div><div class="bar noprint"><button id="addZona" class="pri">Agregar zona</button><select id="selCat">${[...GSCAT.CAT].sort((a, b) => es(a.nombre, b.nombre)).map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('')}</select><button id="addCat">Agregar negocio estándar</button><button id="btnImprimir">Imprimir memoria de cálculo</button></div>
-<div class="card"><h3>Resultado</h3><div class="kpis" id="kpis"></div><div id="uso" style="margin-top:10px"></div></div><div class="card"><h3>Alternativa por transformador</h3><div class="row">${inp('cd.nombre', 'CD', { t: 'text' })}${inp('cd.kva', 'Capacidad (kVA)')}${inp('cd.fp', 'Factor de potencia')}${inp('cd.fc', 'Factor de carga')}${inp('cd.horasMes', 'Horas al mes')}${inp('cd.perdidasTecPct', 'Pérdidas técnicas (%)')}${inp('cd.facturadoKwhMes', 'Facturado del CD (kWh/mes)')}${inp('cd.meses', 'Meses a recuperar')}${inp('cd.tarifa', 'Tarifa ($/kWh)')}</div><div class="kpis" id="kpisCd" style="margin-top:10px"></div></div><div class="card" id="memoria"><h3>Memoria de cálculo</h3><div id="memBody"></div></div>`;
+<div class="card"><h3>Resultado</h3><div class="kpis" id="kpis"></div><div id="uso" style="margin-top:10px"></div></div><div class="card"><h3>Alternativa por transformador</h3><div class="row">${inp('cd.nombre', 'CD', { t: 'text' })}${inp('cd.kva', 'Capacidad (kVA)')}${inp('cd.fp', 'Factor de potencia')}${inp('cd.fc', 'Factor de carga')}${inp('cd.horasMes', 'Horas al mes')}${inp('cd.perdidasTecPct', 'Pérdidas técnicas (%)')}${inp('cd.facturadoKwhMes', 'Facturado del CD (kWh/mes)')}${inp('cd.meses', 'Meses a recuperar')}${inp('cd.tarifa', 'Tarifa ($/kWh)')}${selTar('cd')}</div><div class="kpis" id="kpisCd" style="margin-top:10px"></div></div><div class="card" id="memoria"><h3>Memoria de cálculo</h3><div id="memBody"></div></div>`;
     actualizar();
   }
   function actualizar() {
@@ -68,6 +74,10 @@
     h += `<p class="pie"><i>${esc(GSCAT.PIE_RECUPERACION)}</i></p>`;
     $('#memBody').innerHTML = h;
   }
+  document.addEventListener('change', e => {
+    const t = e.target.dataset && e.target.dataset.tar; if (!t || e.target.value === '') return;
+    setp(S, t + '.tarifa', parseFloat(e.target.value)); guardar(); renderEnergia();
+  });
   document.addEventListener('input', e => {
     const p = e.target.dataset && e.target.dataset.p; if (!p) return;
     let v = e.target.value; if (e.target.type === 'number') v = v === '' ? '' : parseFloat(v);
@@ -214,4 +224,5 @@
   $('#diagBody').addEventListener('change', e => { const i = e.target.dataset.ucat; if (i == null) return; uncCat[uncId(D.regs[i])] = e.target.value; try { localStorage.setItem('gse-unccat', JSON.stringify(uncCat)); } catch (x) { } renderDiag(); });
   $('#diagBody').addEventListener('input', e => { const p = e.target.dataset.pie; if (p != null) { fotos[p].pie = e.target.value; caps[fotos[p].key] = e.target.value; try { localStorage.setItem('gse-pies', JSON.stringify(caps)); } catch (x) { } return; } const i = e.target.dataset.obs; if (i == null) return; const r = D.regs[i]; obsEd[r.id + r.fecha] = e.target.value; try { localStorage.setItem('gse-obs', JSON.stringify(obsEd)); } catch (x) { } });
   renderEnergia();
+  if (window.GSTAR) GSTAR.cargar().then(d => { TAR = d; if (d) renderEnergia(); });
 })();

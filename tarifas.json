@@ -1,0 +1,19 @@
+{
+  "mes": "2026-12",
+  "etiqueta": "Diciembre 2026",
+  "operador": "Enel Colombia",
+  "nivelTension": 1,
+  "propiedad": "Propiedad de Enel Colombia",
+  "fuente": "https://www.enel.com.co/content/dam/enel-co/español/personas/1-17-1/2026/Consulta-de-tarifario-de-energía-diciembre-2026.pdf",
+  "actualizado": "2026-12-16",
+  "tarifas": [
+    { "id": "com_ind_contrib", "nombre": "Comercial e industrial con contribución", "valor": 1277.7016 },
+    { "id": "ind_sin_contrib", "nombre": "Industrial sin contribución y oficial", "valor": 1064.7513 },
+    { "id": "res_e1", "nombre": "Residencial estrato 1 (sobre subsistencia)", "valor": 1064.7513 },
+    { "id": "res_e2", "nombre": "Residencial estrato 2 (sobre subsistencia)", "valor": 1064.7513 },
+    { "id": "res_e3", "nombre": "Residencial estrato 3 (sobre subsistencia)", "valor": 1064.7513 },
+    { "id": "res_e4", "nombre": "Residencial estrato 4", "valor": 1064.7513 },
+    { "id": "res_e5", "nombre": "Residencial estrato 5", "valor": 1277.7016 },
+    { "id": "res_e6", "nombre": "Residencial estrato 6", "valor": 1277.7016 }
+  ]
+}
