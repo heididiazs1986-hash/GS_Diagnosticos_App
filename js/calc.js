@@ -75,6 +75,13 @@
       recuperacionKwhMes: difMes, recuperacionKwhTotal: difMes * meses, valorCop: difMes * meses * tarifa
     };
   }
-  const api = { TIPOS, HP_KW, potenciaElectricaKw, equipo, zona, predio };
+  /* Balance por transformador: entra (kVA·FP·FC·h) − pérdidas técnicas − facturado = no registrado. Todos los factores son editables. */
+  function transformador(c) {
+    const kva = num(c.kva, 0), fp = num(c.fp, 0.9), fc = num(c.fc, 0.5), h = num(c.horasMes, 730), pt = num(c.perdidasTecPct, 0) / 100;
+    const fact = num(c.facturadoKwhMes, 0), meses = num(c.meses, 0), tarifa = num(c.tarifa, 0);
+    const entra = kva * fp * fc * h, tec = entra * pt, noReg = Math.max(0, entra - tec - fact);
+    return { entraKwhMes: entra, tecnicasKwhMes: tec, facturadoKwhMes: fact, noRegistradoKwhMes: noReg, recuperacionKwhTotal: noReg * meses, valorCop: noReg * meses * tarifa, demandaKw: kva * fp * fc };
+  }
+  const api = { transformador, TIPOS, HP_KW, potenciaElectricaKw, equipo, zona, predio };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GSCALC = api;
 })(typeof window !== 'undefined' ? window : globalThis);

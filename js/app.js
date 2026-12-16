@@ -12,7 +12,8 @@
   const nuevaZona = () => ({ nombre: 'Zona ' + (S.zonas.length + 1), uso: 'Industrial', area: 0, metodo: 'equipos', densidadWm2: 0, fu: 1, horas: 8, dias: 26, fp: 0.9, fsim: 1, equipos: [nuevoEquipo()] });
   let S;
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
-  if (!S || !S.zonas) S = { predio: { nombre: '', registradoKwhMes: 0, meses: 0, tarifa: 0 }, zonas: [] };
+  if (S && !S.cd) S.cd = { nombre: '', kva: 0, fp: 0.9, fc: 0.5, horasMes: 730, perdidasTecPct: 5, facturadoKwhMes: 0, meses: 0, tarifa: 0 };
+  if (!S || !S.zonas) S = { cd: { nombre: '', kva: 0, fp: 0.9, fc: 0.5, horasMes: 730, perdidasTecPct: 5, facturadoKwhMes: 0, meses: 0, tarifa: 0 }, predio: { nombre: '', registradoKwhMes: 0, meses: 0, tarifa: 0 }, zonas: [] };
   if (!S.zonas.length) S.zonas.push(nuevaZona());
   const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
   const getp = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o);
@@ -38,7 +39,7 @@
   function renderEnergia() {
     $('#energia').innerHTML = `<div class="card"><h3>Predio</h3><div class="row">${inp('predio.nombre', 'Nombre o referencia', { t: 'text', cls: 'w3' })}${inp('predio.registradoKwhMes', 'Consumo registrado (kWh/mes)')}${inp('predio.meses', 'Meses a recuperar')}${inp('predio.tarifa', 'Tarifa ($/kWh)')}</div></div>
 <div id="zonas">${S.zonas.map(zonaHtml).join('')}</div><div class="bar noprint"><button id="addZona" class="pri">Agregar zona</button><select id="selCat">${[...GSCAT.CAT].sort((a, b) => es(a.nombre, b.nombre)).map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('')}</select><button id="addCat">Agregar negocio estándar</button><button id="btnImprimir">Imprimir memoria de cálculo</button></div>
-<div class="card"><h3>Resultado</h3><div class="kpis" id="kpis"></div><div id="uso" style="margin-top:10px"></div></div><div class="card" id="memoria"><h3>Memoria de cálculo</h3><div id="memBody"></div></div>`;
+<div class="card"><h3>Resultado</h3><div class="kpis" id="kpis"></div><div id="uso" style="margin-top:10px"></div></div><div class="card"><h3>Alternativa por transformador</h3><div class="row">${inp('cd.nombre', 'CD', { t: 'text' })}${inp('cd.kva', 'Capacidad (kVA)')}${inp('cd.fp', 'Factor de potencia')}${inp('cd.fc', 'Factor de carga')}${inp('cd.horasMes', 'Horas al mes')}${inp('cd.perdidasTecPct', 'Pérdidas técnicas (%)')}${inp('cd.facturadoKwhMes', 'Facturado del CD (kWh/mes)')}${inp('cd.meses', 'Meses a recuperar')}${inp('cd.tarifa', 'Tarifa ($/kWh)')}</div><div class="kpis" id="kpisCd" style="margin-top:10px"></div></div><div class="card" id="memoria"><h3>Memoria de cálculo</h3><div id="memBody"></div></div>`;
     actualizar();
   }
   function actualizar() {
@@ -49,6 +50,7 @@
     });
     $('#kpis').innerHTML = [['Energía estimada', fmt(R.kwhMes, 0) + ' kWh/mes', 1], ['Demanda', fmt(R.demandaKw, 1) + ' kW'], ['Factor de potencia', R.kwhMes ? fmt(R.fpPromedio, 2) : '—'], ['Recuperación proyectada', fmt(R.recuperacionKwhTotal, 0) + ' kWh', 1], ['Valor estimado', R.valorCop ? '$ ' + fmt(R.valorCop, 0) : '—']].map(k => `<div class="kpi ${k[2] ? 'o' : ''}"><b>${k[1]}</b><span>${k[0]}</span></div>`).join('');
     $('#uso').innerHTML = `<table><thead><tr><th>Uso</th><th>Área (m²)</th><th>kWh/mes</th><th>Participación</th></tr></thead><tbody>${Object.entries(R.porUso).sort((a, b) => b[1].kwh - a[1].kwh).map(([u, v]) => `<tr><td>${esc(u)}</td><td class="r">${fmt(v.area, 0)}</td><td class="r">${fmt(v.kwh, 0)}</td><td class="r">${fmt(v.pct, 1)} %</td></tr>`).join('')}</tbody></table>`;
+    const T = GSCALC.transformador(S.cd); $('#kpisCd').innerHTML = [['Entra al circuito', fmt(T.entraKwhMes, 0) + ' kWh/mes'], ['Pérdidas técnicas', fmt(T.tecnicasKwhMes, 0) + ' kWh/mes'], ['No registrado', fmt(T.noRegistradoKwhMes, 0) + ' kWh/mes', 1], ['Recuperación proyectada', fmt(T.recuperacionKwhTotal, 0) + ' kWh', 1], ['Valor estimado', T.valorCop ? '$ ' + fmt(T.valorCop, 0) : '—']].map(k => `<div class="kpi ${k[2] ? 'o' : ''}"><b>${k[1]}</b><span>${k[0]}</span></div>`).join('');
     memoria(R);
   }
   function memoria(R) {
