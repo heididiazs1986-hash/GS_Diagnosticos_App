@@ -89,3 +89,10 @@ table.zt td .w3{width:240px}table.zt td select{max-width:190px}
 /* el mapa no debe quedar encima de ventanas emergentes */
 #mapWrap,.pmapa{position:relative;z-index:0;isolation:isolate}.leaflet-container{z-index:0}
 .ed-bg{z-index:5000}.ed{max-height:94vh;overflow:auto}
+
+/* banners por pantalla */
+.hero{background-size:cover;background-position:right center;background-repeat:no-repeat}
+.hero[data-b=panel]{background-image:url(img/banner-03.jpg)}.hero[data-b=diag]{background-image:url(img/banner-02.jpg)}.hero[data-b=energia]{background-image:url(img/banner-04.jpg)}
+.hero[data-b=fotos]{background-image:url(img/banner-01.jpg)}.hero[data-b=sectores]{background-image:url(img/banner-05.jpg)}.hero[data-b=informes]{background-image:url(img/banner-03.jpg)}
+.hero[data-b=control]{background-image:url(img/banner-01.jpg)}.hero[data-b=usuarios]{background-image:url(img/banner-05.jpg)}
+#login{background:#F6EEE8 url(img/banner-03.jpg) no-repeat bottom center/cover}
