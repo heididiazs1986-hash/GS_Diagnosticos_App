@@ -225,14 +225,14 @@
       f.push(`DURANTE LA VISITA SE CARACTERIZA USUARIO NO CLIENTE${pf ? ' ASOCIADO AL PUNTO FÍSICO ' + pf : ''}.`);
       if (d.EstadoPredio) f.push(`CONDICIÓN IDENTIFICADA: ${d.EstadoPredio}.`);
       if (d.TipoMaterial) f.push(`EL PREDIO PRESENTA MATERIALIDAD ${d.TipoMaterial}.`);
-      if (d.Uso) f.push(`USO DEL PREDIO: ${L(d.Uso.split('; '))}.`);
+      if (d.Uso) f.push(d.Uso === 'Mixto' ? `USO MIXTO DEL PREDIO: ${L(G.C.usoPct(d).map(([u, n]) => `${u.toUpperCase()} (${n}% DEL ÁREA)`))}.` : `USO DEL PREDIO: ${L(d.Uso.split('; '))}.`);
       if (d.DocPropiedad) f.push(`DOCUMENTO DE SOPORTE REPORTADO: ${d.DocPropiedad}.`);
       if (req.length) f.push(`SEGÚN REVISIÓN DE NORMA TÉCNICA, SE REQUIERE ${L(req)}.`);
     } else if (type === 'C') {
       const est = d.EstadoMedidor ? d.EstadoMedidor.split('; ').filter(Boolean) : [];
       f.push(`DURANTE LA VISITA SE REGISTRA CLIENTE${pf ? ' ASOCIADO AL PUNTO FÍSICO ' + pf : ''}${d.SerieMedidor ? ', CON MEDIDOR SERIE ' + d.SerieMedidor : ''}.`);
       if (d.MarcaMedidor || d.Fases) f.push(`MEDIDOR ${d.MarcaMedidor || 'SIN MARCA REPORTADA'} DE CONFIGURACIÓN ${d.Fases || 'NO REPORTADA'}.`);
-      if (d.Uso) f.push(`USO DEL PREDIO: ${L(d.Uso.split('; '))}.`);
+      if (d.Uso) f.push(d.Uso === 'Mixto' ? `USO MIXTO DEL PREDIO: ${L(G.C.usoPct(d).map(([u, n]) => `${u.toUpperCase()} (${n}% DEL ÁREA)`))}.` : `USO DEL PREDIO: ${L(d.Uso.split('; '))}.`);
       if (est.length) f.push(`ESTADO DE MEDIDOR: ${L(est)}.`);
       if (d.ReqInspeccion === 'Sí') f.push('SE REQUIERE INSPECCIÓN Y/O CAMBIO DEL EQUIPO DE MEDIDA, SEGÚN CONDICIÓN REGISTRADA EN CAMPO.');
       else if (est.length) f.push('NO SE MARCA REQUERIMIENTO DE INSPECCIÓN O CAMBIO AL MOMENTO DEL REGISTRO.');
@@ -240,7 +240,7 @@
       f.push(`DURANTE LA VISITA SE REGISTRA PREDIO PARA GESTIÓN DE SUSPENSIÓN${pf ? ' ASOCIADO AL PUNTO FÍSICO ' + pf : ''}.`);
       if (d.Motivo) f.push(`MOTIVO REPORTADO: ${d.Motivo}.`);
       if (d.Atiende) f.push(d.Atiende === 'Sí' ? 'USUARIO ATIENDE LA VISITA.' : 'NO ATIENDE USUARIO.');
-      if (d.Uso) f.push(`USO DEL PREDIO: ${L(d.Uso.split('; '))}.`);
+      if (d.Uso) f.push(d.Uso === 'Mixto' ? `USO MIXTO DEL PREDIO: ${L(G.C.usoPct(d).map(([u, n]) => `${u.toUpperCase()} (${n}% DEL ÁREA)`))}.` : `USO DEL PREDIO: ${L(d.Uso.split('; '))}.`);
       if (d.LongitudNodo) f.push(`LONGITUD APROXIMADA AL NODO AMARRADO: ${d.LongitudNodo} M.`);
       f.push('SE DEJA REGISTRO FOTOGRÁFICO Y GEOREFERENCIADO COMO SOPORTE DE LA GESTIÓN EN CAMPO.');
     } else if (type === 'B') {

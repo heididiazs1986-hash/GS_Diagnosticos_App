@@ -49,6 +49,7 @@
     if (!d.Transformador) er.push({ k: 'cd', label: 'CD', msg: 'No hay CD activo' });
     if (t === 'E') { need('TipoNodo', 'Tipo de nodo'); need('MaterialNodo', 'Material'); need('CaracteristicasNodo', 'Características'); need('PuntoFisico', 'Punto físico'); need('TipoRedBT', 'Tipo de red BT'); need('Novedades', 'Estado de la estructura'); if (isCdFirst) need('Macro', 'Macromedidor'); }
     if (t === 'C') ['PuntoFisico:Punto físico', 'SerieMedidor:Serie del medidor', 'MarcaMedidor:Marca', 'Fases:No. de fases', 'EstadoMedidor:Estado del medidor', 'Uso:Uso del predio'].forEach(x => need(...x.split(':')));
+    if (d.Uso === 'Mixto') { const tot = C.usoPct(d).reduce((a, x) => a + x[1], 0); if (C.usoPct(d).length < 2 || Math.abs(tot - 100) > 0.01) er.push({ k: 'Uso', label: 'Uso del predio', msg: 'Uso mixto: indica al menos dos usos y que sumen 100 %' }); }
     if (t === 'U' || t === 'S' || t === 'B') {
       need('EstadoPredio', 'Estado del predio'); need('PuntoFisico', 'Punto físico'); need('Localidad', 'Localidad'); need('Barrio', 'Barrio');
       if (C.pideDatos(d.EstadoPredio)) ['Nombres:Nombres', 'Identificacion:Identificación', 'Contacto:Contacto', 'TipoMaterial:Tipo de material', 'DocPropiedad:Documento de propiedad', 'Uso:Uso del predio'].forEach(x => need(...x.split(':')));
@@ -121,6 +122,7 @@
       const fld = (k, label, inner, { req, hint } = {}) => `<div class="field" data-k="${k}"><label class="l">${label}${req ? ' <span class="req">*</span>' : ''}</label>${inner}<div class="hint">${hint || ''}</div></div>`;
       const sel = (k, label, opts, o = {}) => fld(k, label, `<select data-f="${k}"><option value="">Selecciona…</option>${opts.map(x => `<option ${d[k] === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`, o);
       const txt = (k, label, o = {}) => fld(k, label, `<input data-f="${k}" value="${esc(d[k] || '')}" ${o.mode ? `inputmode="${o.mode}"` : ''} ${o.up ? 'autocapitalize="characters"' : ''} autocomplete="off" placeholder="${esc(o.ph || '')}">`, o);
+      const usoPct = () => d.Uso !== 'Mixto' ? '' : `<div class="cg"><h4>% del área por uso</h4><div class="g2">${C.USOS.map(u => fld('UsoPct_' + u, u, `<input data-f="UsoPct_${u}" inputmode="decimal" value="${esc(d['UsoPct_' + u] || '')}" autocomplete="off" placeholder="0">`)).join('')}</div></div>`;
       const chk = (k, label, extra = '') => `<label class="chk"><input type="checkbox" data-c="${k}" ${d[k] === 'Sí' ? 'checked' : ''}> <span>${label}</span></label>`;
       const pfField = () => {
         if (kind() === 'E') return txt('PuntoFisico', 'Punto físico (nodo)', { req: true, up: true, ph: 'Ej.: 123456 o P-12' });
@@ -164,7 +166,7 @@
           h += `<div class="g2">${sel('MarcaMedidor', 'Marca', C.MARCAS, { req: 1 })}${sel('Fases', 'No. de fases', C.FASES, { req: 1 })}</div>`;
           const es = (d.EstadoMedidor || '').split('; ').filter(Boolean);
           h += `<div class="field" data-k="EstadoMedidor"><label class="l">Estado del medidor <span class="req">*</span></label><details class="fold multi" data-fold="em" ${openF.em ? 'open' : ''}><summary>${es.length ? es.map(esc).join(', ') : 'Selecciona…'}</summary><div class="checks">${C.MEDIDOR_ESTADOS.map(x => `<label class="chk"><input type="checkbox" data-em="${esc(x)}" ${es.includes(x) ? 'checked' : ''}> <span>${esc(x)}</span></label>`).join('')}</div></details><div class="hint"></div></div>`;
-          h += sel('Uso', 'Uso del predio', C.USOS, { req: 1 });
+          h += sel('Uso', 'Uso del predio', C.USOS_OPC, { req: 1 }) + usoPct();
           h += `<div class="row"><span class="chip ${d.ReqInspeccion === 'Sí' ? 'warn' : 'ok'}">${d.ReqInspeccion === 'Sí' ? 'Requiere inspección / cambio' : 'No requiere inspección'}</span></div>`;
         }
         if (t === 'U' || t === 'S' || t === 'B') {
@@ -181,7 +183,7 @@
               h += `<div class="g2">${sel('TipoMaterial', 'Tipo de material', C.TIPO_MATERIAL, { req: full })}${ve.poblacion ? sel('TipoPoblacion', 'Tipo de población', C.TIPO_POBLACION) : ''}</div>`;
               if (ve.documento) h += sel('DocPropiedad', 'Documento de propiedad', C.DOC_PROP, { req: full });
             }
-            h += sel('Uso', 'Uso del predio', C.USOS, { req: full });
+            h += sel('Uso', 'Uso del predio', C.USOS_OPC, { req: full }) + usoPct();
             if (t === 'U' && ve.norma) h += `<div class="cg"><h4>Según la norma técnica requiere</h4><div class="checks compact">${[...C.UNC_REQ].sort((a, b) => es(a[1], b[1])).map(x => chk(x[0], x[1])).join('')}</div></div>`;
           }
         }
@@ -247,7 +249,9 @@
         }
         if (k === 'LongitudNodo') { lenManual = true; setVal(k, val.replace(',', '.').replace(/[^\d.]/g, '')); return; }
         if (k === 'Identificacion' || k === 'Contacto' || k === 'SerieMedidor' || k === 'Luminarias') val = G.onlyDigits(val);
+        if (k.startsWith('UsoPct_')) { val = val.replace(',', '.').replace(/[^\d.]/g, ''); }
         setVal(k, val); if (val !== el.value) el.value = val;
+        if (k.startsWith('UsoPct_')) d.UsoDetalle = C.usoDetalle(d);
         if (k === 'PuntoFisico') { lenManual = false; recalcLen(); }
         refreshObs();
       };
