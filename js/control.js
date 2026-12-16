@@ -13,13 +13,13 @@
     const locs = [...new Set(D.regs.map(r => r.localidad).filter(Boolean))].sort(E.es), secs = [...new Set(D.regs.map(r => r.sector).filter(Boolean))].sort(E.es);
     const cds = [...new Set(D.regs.map(r => r.cd).filter(Boolean))].sort(E.es), fechas = D.regs.map(r => (r.fecha || '').slice(0, 10)).filter(Boolean).sort();
     const id = 'd' + Date.now();
-    const rec = { id, ro, estado, creado: new Date().toISOString(), localidades: locs, sectores: secs, cds, fecha: fechas[fechas.length - 1] || '', S: JSON.parse(JSON.stringify(E.S)), D: JSON.parse(JSON.stringify(D)), unc: { ...E.uncCat }, informe: JSON.parse(JSON.stringify(E.S.informe || {})),
+    const rec = { id, ro, estado, creado: new Date().toISOString(), localidades: locs, sectores: secs, cds, fecha: fechas[fechas.length - 1] || '', S: JSON.parse(JSON.stringify(E.S)), D: JSON.parse(JSON.stringify(D)), unc: { ...E.uncCat }, uso: { ...E.uncUso }, informe: JSON.parse(JSON.stringify(E.S.informe || {})),
       fotos: E.fotos.map(f => { const { url, ...r } = f; return r; }) };
     await tx('readwrite', s => s.put(rec)); msg = 'Diagnóstico guardado en Control ESPT.'; render();
   }
   async function cargar(id) {
     const E = G(), r = (await todos()).find(x => x.id === id); if (!r) return;
-    E.S = r.S; E.setD(r.D); Object.keys(E.uncCat).forEach(k => delete E.uncCat[k]); Object.assign(E.uncCat, r.unc || {});
+    E.S = r.S; E.setD(r.D); Object.keys(E.uncCat).forEach(k => delete E.uncCat[k]); Object.assign(E.uncCat, r.unc || {}); Object.keys(E.uncUso).forEach(k => delete E.uncUso[k]); Object.assign(E.uncUso, r.uso || {}); try { localStorage.setItem('gse-uncuso', JSON.stringify(E.uncUso)); } catch (x) { }
     E.setFotos(r.fotos.map(f => ({ ...f, url: URL.createObjectURL(f.blob) }))); E.guardar();
     try { localStorage.setItem('gse-unccat', JSON.stringify(E.uncCat)); } catch (x) { }
     E.renderEnergia(); E.listaFotos(); E.initMap(); E.pintar(); E.renderDiag(); E.abrirTab('panel');

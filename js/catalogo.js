@@ -42,6 +42,18 @@
       eqx('Pulidora angular 7"', 'kW', 2.2, 'motor', 0.25, S.pul, SUP, 2),
       eqx('Compresor de aire', 'kW', 2.2, 'motor', 0.4, S.compT, SUP, 2) ] }
   );
+  const TIPO = 'valor típico de referencia (editable); falta confirmar con ficha técnica';
+  const tienda = [
+    eqx('Iluminación LED', 'kW', 0.18, 'resistivo', 0.9, TIPO, SUP),
+    eqx('Televisor o equipo de sonido', 'kW', 0.15, 'otro', 0.5, TIPO, SUP),
+    eqx('Computador, datáfono y caja', 'kW', 0.1, 'otro', 0.6, TIPO, SUP),
+    eqx('Ventilador', 'kW', 0.06, 'motor', 0.6, TIPO, SUP)];
+  CAT.push(
+    { id: 'tienda_sin_ref', nombre: 'Tienda sin refrigeración', uso: 'Comercial', horas: [10, 10], equipos: tienda.map(e => ({ ...e })) },
+    { id: 'tienda_con_ref', nombre: 'Tienda con refrigeración', uso: 'Comercial', horas: [10, 10], equipos: tienda.map(e => ({ ...e })).concat([
+      eqx('Vitrina refrigerada vertical', 'kW', 0.35, 'motor', 0.5, TIPO, 'supuesto: ciclo del compresor'),
+      eqx('Congelador horizontal', 'kW', 0.3, 'motor', 0.5, TIPO, 'supuesto: ciclo del compresor')]) }
+  );
   /* horas de operación por tipo de negocio (dadas por Heidi, 2026-12-16); los de máquinas pendientes aún no son seleccionables */
   const HORAS = { 'Plastiquera': [18, 20], 'Cuarto frío': [24, 24], 'Ornamentación': [8, 10], 'Tienda con congeladores': [10, 10], 'Supermercado': [10, 10], 'Solo iluminación, vitrinas y ropa': [8, 8], 'Lavadero de carros': [12, 12], 'Panadería': [10, 10], 'Taller de mecánica': [10, 10], 'Carpintería': [10, 10], 'Restaurante': [10, 10], 'Peluquería': [10, 10], 'Lavandería': [10, 10], 'Bodega': [10, 10], 'Gimnasio': [10, 10] };
   const PIE_RECUPERACION = 'Recuperación proyectada: estimación por perfil estándar de la industria, calculada para priorizar el presupuesto de normalización; no corresponde a un cobro.';

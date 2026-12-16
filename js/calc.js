@@ -42,7 +42,9 @@
   function zona(z) {
     const area = num(z.area, 0);
     let items = [], demanda = 0, kwh = 0, kvarh = 0;
-    if (z.metodo === 'densidad') {
+    if (z.metodo === 'fijo') {
+      kwh = num(z.kwhFijo, 0); const hh = num(z.horas, 24) * num(z.dias, 30); demanda = hh ? kwh / hh : 0; kvarh = kwh * Math.tan(Math.acos(0.9));
+    } else if (z.metodo === 'densidad') {
       const dens = num(z.densidadWm2, 0) / 1000, fu = num(z.fu, 1), hd = num(z.horas, 0), dm = num(z.dias, 30);
       demanda = area * dens * fu; kwh = demanda * hd * dm;
       const fp = num(z.fp, 0.9); kvarh = kwh * Math.tan(Math.acos(Math.min(1, Math.max(0.01, fp))));
@@ -53,6 +55,8 @@
       kwh = items.reduce((s, i) => s + i.r.kwhMes, 0) * fsim;
       kvarh = items.reduce((s, i) => s + i.r.kvarMes, 0) * fsim;
     }
+    const pj = z.pct == null || z.pct === '' ? 1 : num(z.pct, 100) / 100;
+    demanda *= pj; kwh *= pj; kvarh *= pj;
     return { items, area, demandaKw: demanda, kwhMes: kwh, kvarhMes: kvarh, densidadKwM2: area ? demanda / area : 0 };
   }
 

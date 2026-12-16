@@ -11,7 +11,7 @@
   function render() {
     const E = G(); if (!E) return; const D = E.D, fmt = E.fmt, esc = E.esc, R = E.resumenLoc();
     const conCoord = E.fotos.filter(f => f.lat != null).length;
-    const neg = R.T.neg, nCd = new Set(D.regs.map(r => r.cd).filter(Boolean)).size;
+    const neg = R.T.calc, nCd = new Set(D.regs.map(r => r.cd).filter(Boolean)).size;
     const q = filtro.trim().toLowerCase();
     const grupos = agrupar(R).map(x => ({ ...x, sec: x.sec.filter(s => !q || (x.l + ' ' + s.s).toLowerCase().includes(q)) })).filter(x => !q || x.sec.length);
     const filas = grupos.map(x => `<tr class="loc"><td>${esc(x.l)}</td><td class="r">${x.reg}</td><td class="r">${x.unc}</td><td class="r">${fmt(x.kwh, 0)}</td></tr>` + x.sec.map(s => `<tr class="sec"><td>${esc(s.s)}</td><td class="r">${s.reg}</td><td class="r">${s.unc}</td><td class="r">${fmt(s.kwh, 0)}</td></tr>`).join('')).join('');
