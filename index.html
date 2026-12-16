@@ -3,12 +3,13 @@
 <title>GS Engineering</title>
 <link rel="icon" href="img/gs-mark.svg"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#F3A66B">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 </head><body class="lock">
 <aside class="side"><div class="brand"><span class="gs">GS</span><b>Engineering</b></div>
 <nav id="tabs"><button data-t="panel" class="on">Panel</button><button data-t="diag">Diagnósticos</button><button data-t="energia">Energía</button><button data-t="fotos">Fotos y mapa</button><button data-t="informes">Informes</button><button data-t="control">Control ESPT</button><button data-t="usuarios" hidden>Usuarios</button></nav>
 <span class="sp"></span><div id="sesion" class="sesion"></div><div class="sidebtn"><button id="btnGuardar" class="ghost">Guardar proyecto</button><button id="btnAbrir" class="ghost">Abrir proyecto</button><input id="fileProy" type="file" accept=".json" hidden></div><small>Desarrollado por Heidi Díaz</small></aside>
 <div class="content">
+<div class="hero" aria-hidden="true"></div>
 <main>
 <section id="panel" class="tab on"></section>
 <section id="diag" class="tab"><div class="bar"><button id="btnZip" class="pri">Cargar ZIP de GS Diagnósticos</button><input id="fileZip" type="file" accept=".zip" hidden><span id="diagInfo" class="muted"></span></div><div id="diagBody"></div></section>
