@@ -18,7 +18,20 @@ table{border-collapse:collapse;width:100%}th{font-size:11px;text-align:left;colo
 .sin{color:var(--pi);font-weight:600;font-size:12px}
 footer{text-align:center;color:var(--ink2);font-size:12px;padding:14px}
 body.present .top,body.present footer,body.present .bar,body.present #lista{display:none}body.present .split{grid-template-columns:1fr;height:100vh}body.present main{padding:0;max-width:none}body.present #map{min-height:100vh}
-@media print{.top,footer,.bar,#tabs,button,.noprint{display:none!important}.tab{display:none!important}#energia{display:block!important}.card{break-inside:avoid}}
+@media print{.side,footer,.bar,#tabs,button,.noprint{display:none!important}.tab{display:none!important}#energia{display:block!important}.card{break-inside:avoid}}
 table input[type=number]{width:64px}table input[type=text]{width:150px}table select{max-width:160px}table .w3{width:150px}
 .ed-bg{position:fixed;inset:0;background:rgba(0,40,60,.65);z-index:50;display:flex;align-items:center;justify-content:center}.ed{background:#fff;border-radius:10px;padding:14px;max-width:760px;width:96vw}.ed canvas{width:100%;border-radius:6px;cursor:grab;touch-action:none;display:block}.ed-ctl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;font-size:12px}.ed-ctl label{display:flex;flex-direction:column;gap:4px}.ed-btns{grid-column:1/-1;display:flex;gap:8px}
 .unc{margin-top:8px;padding:8px;border:1px dashed var(--bl,#4DA3C7);border-radius:8px}.unc .th{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.unc .th>div{width:150px}.unc .th img{width:150px;height:100px;object-fit:cover;border-radius:6px;display:block}.unc .th textarea{width:100%;font-size:12px}
+
+body{display:flex;min-height:100vh;background:var(--s2)}.side{width:232px;flex:none;background:#0A2F42;color:#fff;display:flex;flex-direction:column;padding:20px 14px;gap:4px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 22px;font-size:17px}.gs{width:34px;height:34px;border-radius:9px;background:var(--p);color:#1A0A00;font-weight:800;display:flex;align-items:center;justify-content:center}
+.side nav{display:flex;flex-direction:column;gap:4px}.side nav button{border:0;border-radius:9px;text-align:left;padding:11px 12px;font-weight:600;color:#D6E4EC;background:transparent}.side nav button:hover{background:rgba(255,255,255,.08)}.side nav button.on{background:var(--p);color:#1A0A00;font-weight:700}
+.side .sp{flex:1}.sidebtn{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.sidebtn button{color:#D6E4EC;border-color:rgba(255,255,255,.25)}.side small{font-size:11px;color:#9FB6C3;padding:0 8px}
+.content{flex:1;min-width:0}main{max-width:1500px}.ph{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}.ph h1{margin:2px 0 0;font-size:28px;font-weight:800}.ph small{display:block;font-size:12px;font-weight:700;color:var(--pi);letter-spacing:.06em}
+.big{font-size:32px;font-weight:800;color:var(--b);display:block}.kpi.w{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.pgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}tr.loc td{background:var(--bs);font-weight:800;color:var(--b)}tr.sec td:first-child{padding-left:22px}
+.pmapa{position:relative;border-radius:14px;overflow:hidden;min-height:380px;background:#3E4C54}.pmapa canvas{width:100%;height:100%;display:block}.pmapa .tag{position:absolute;left:14px;top:14px;background:#fff;border-radius:10px;padding:8px 12px;font-weight:800;color:var(--b)}.pmapa .go{position:absolute;right:14px;bottom:14px;background:var(--p);border-color:var(--p);font-weight:800;color:#1A0A00}
+.est{display:inline-block;background:var(--bs);color:var(--b);border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700}.est.b{background:var(--ps);color:var(--pi)}
+@media(max-width:900px){body{flex-direction:column}.side{width:auto;height:auto;position:static;flex-direction:row;flex-wrap:wrap;align-items:center}.side nav{flex-direction:row;flex-wrap:wrap}.pgrid{grid-template-columns:1fr}.split{height:auto}}
+body.present .side{display:none}
+.kpi span.big{font-size:32px;font-weight:800;color:var(--b);display:block;line-height:1.1}th.r{text-align:right}

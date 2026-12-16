@@ -99,7 +99,7 @@
   $('#btnGuardar').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, fotos: fotos.map(f => ({ archivo: f.archivo, pie: f.pie, lat: f.lat, lon: f.lon })) }, null, 1)], { type: 'application/json' })); a.download = 'GS_Engineering_' + (S.predio.nombre || 'proyecto').replace(/[^\w\- ]/g, '') + '.json'; a.click(); };
   $('#btnAbrir').onclick = () => $('#fileProy').click();
   $('#fileProy').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (d.zonas) { S = d; guardar(); renderEnergia(); } } catch (x) { alert('Archivo no válido'); } e.target.value = ''; };
-  $$('#tabs button').forEach(b => b.onclick = () => { $$('#tabs button').forEach(x => x.classList.toggle('on', x === b)); $$('.tab').forEach(t => t.classList.toggle('on', t.id === b.dataset.t)); if (b.dataset.t === 'fotos') { initMap(); setTimeout(() => map && map.invalidateSize(), 50); } });
+  $$('#tabs button').forEach(b => b.onclick = () => { $$('#tabs button').forEach(x => x.classList.toggle('on', x === b)); $$('.tab').forEach(t => t.classList.toggle('on', t.id === b.dataset.t)); window.dispatchEvent(new CustomEvent('gse-tab', { detail: b.dataset.t })); if (b.dataset.t === 'fotos') { initMap(); setTimeout(() => map && map.invalidateSize(), 50); } });
 
   /* ---------- Fotos y mapa ---------- */
   let fotos = [], map, capa, marcadores = {};
@@ -180,6 +180,7 @@
     return { f, T, html: `<div class="card"><h3>Resumen por localidad y sector</h3><table><thead><tr><th>Localidad</th><th>Sector</th><th>Registros</th><th>UNC</th><th>Con servicio directo</th><th>Con negocio estándar</th><th>kWh/mes estimados</th><th>Recuperación (kWh)</th><th>Valor</th></tr></thead><tbody>${f.map(o => tr(o)).join('')}${tr({ l: 'Total', s: '', ...T }, 1)}</tbody></table><div class="bar noprint" style="margin-top:8px"><button id="btnCsvLoc">Descargar CSV</button></div></div>` };
   }
   function renderDiag() {
+    setTimeout(() => window.dispatchEvent(new Event('gse-datos')), 0);
     if (!D.regs.length) { $('#diagBody').innerHTML = ''; return; }
     const cdh = D.cds.map(c => `<div class="kpi"><b>${esc(c.cd)}</b><span>${esc(c.est)} estructuras · ${esc(c.cli)} clientes · ${esc(c.unc)} UNC · ${esc(c.kva)} kVA</span><button data-cd="${esc(c.cd)}" data-kva="${esc(c.kva)}" class="noprint">Usar en alternativa por transformador</button></div>`).join('');
     const rows = D.regs.map((r, i) => `<tr><td>${esc(r.tipo)}</td><td>${esc(r.cd)}</td><td>${esc(r.pf)}</td><td>${esc(r.estado)}${r.servicio ? ' · servicio directo ' + esc(r.servicio) : ''}${r.usoPct && r.usoPct.length ? `<br><span class="muted">Uso mixto: ${r.usoPct.map(x => esc(x[0]) + ' ' + x[1] + '%').join(', ')}</span> <button data-mix="${i}" class="noprint">Crear zonas</button>` : ''}</td><td><textarea data-obs="${i}" rows="3" style="width:100%">${esc(obsEd[r.id + r.fecha] ?? r.obs)}</textarea>${r.tipo === 'UNC' ? uncHtml(r, i) : ''}</td></tr>`).join('');
@@ -223,6 +224,8 @@
   };
   $('#diagBody').addEventListener('change', e => { const i = e.target.dataset.ucat; if (i == null) return; uncCat[uncId(D.regs[i])] = e.target.value; try { localStorage.setItem('gse-unccat', JSON.stringify(uncCat)); } catch (x) { } renderDiag(); });
   $('#diagBody').addEventListener('input', e => { const p = e.target.dataset.pie; if (p != null) { fotos[p].pie = e.target.value; caps[fotos[p].key] = e.target.value; try { localStorage.setItem('gse-pies', JSON.stringify(caps)); } catch (x) { } return; } const i = e.target.dataset.obs; if (i == null) return; const r = D.regs[i]; obsEd[r.id + r.fecha] = e.target.value; try { localStorage.setItem('gse-obs', JSON.stringify(obsEd)); } catch (x) { } });
+  window.GSE = { get S() { return S; }, set S(v) { S = v; }, get D() { return D; }, get fotos() { return fotos; }, get TAR() { return TAR; }, get uncCat() { return uncCat; }, uncId, resumenLoc, fmt, esc, es, bajar, nom, guardar, renderEnergia, renderDiag, listaFotos, pintar, initMap, caps,
+    setFotos(f) { fotos = f; }, setD(d) { D = d; }, abrirTab(t) { const b = document.querySelector('#tabs button[data-t=' + t + ']'); if (b) b.click(); } };
   renderEnergia();
   if (window.GSTAR) GSTAR.cargar().then(d => { TAR = d; if (d) renderEnergia(); });
 })();
