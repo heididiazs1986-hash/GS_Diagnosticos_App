@@ -204,12 +204,17 @@
   }
   $('#btnZip').onclick = () => $('#fileZip').click();
   $('#fileZip').onchange = async e => {
-    const f = e.target.files[0]; if (!f) return;
+    const f = e.target.files[0]; if (!f) return; const nm = f.name.toLowerCase();
     try {
-      const r = await GSIMP.leer(await JSZip.loadAsync(f)); D = r;
+      let r;
+      if (/\.json$/.test(nm)) { const d = JSON.parse(await f.text()); if (d && d.zonas) { S = d; guardar(); renderEnergia(); e.target.value = ''; return; } r = GSIMP.desdeJson(d); }
+      else if (/\.xlsx$/.test(nm)) r = GSIMP.desdeHojas(await GSIMP.hojasXlsx(await JSZip.loadAsync(f)));
+      else if (/\.xls$/.test(nm)) { const tx = await f.text(); if (!/<Worksheet/.test(tx)) throw new Error('Guarda el Excel como .xlsx'); r = GSIMP.desdeHojas(GSIMP.hojas(tx)); }
+      else r = await GSIMP.leer(await JSZip.loadAsync(f));
+      D = r;
       r.fotos.forEach(x => { x.url = URL.createObjectURL(x.blob); x.pie = caps[x.key] || x.pie; });
       fotos = fotos.filter(x => !/^zip:/.test(x.key)).concat(r.fotos); listaFotos(); initMap(); pintar(); renderDiag();
-    } catch (x) { alert('No se pudo leer el ZIP: ' + x.message); }
+    } catch (x) { alert('No se pudo leer el archivo: ' + x.message); }
     e.target.value = '';
   };
   $('#diagBody').addEventListener('click', e => {

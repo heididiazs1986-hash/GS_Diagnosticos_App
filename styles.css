@@ -93,6 +93,12 @@ table.zt td .w3{width:240px}table.zt td select{max-width:190px}
 /* banners por pantalla */
 .hero{background-size:cover;background-position:right center;background-repeat:no-repeat}
 .hero[data-b=panel]{background-image:url(img/banner-03.jpg)}.hero[data-b=diag]{background-image:url(img/banner-02.jpg)}.hero[data-b=energia]{background-image:url(img/banner-04.jpg)}
-.hero[data-b=fotos]{background-image:url(img/banner-01.jpg)}.hero[data-b=sectores]{background-image:url(img/banner-05.jpg)}.hero[data-b=informes]{background-image:url(img/banner-03.jpg)}
-.hero[data-b=control]{background-image:url(img/banner-01.jpg)}.hero[data-b=usuarios]{background-image:url(img/banner-05.jpg)}
+.hero[data-b=fotos]{background-image:url(img/banner-02.jpg)}.hero[data-b=sectores]{background-image:url(img/banner-05.jpg)}.hero[data-b=informes]{background-image:url(img/banner-03.jpg)}
+.hero[data-b=control]{background-image:url(img/banner-04.jpg)}.hero[data-b=usuarios]{background-image:url(img/banner-05.jpg)}
 #login{background:#F6EEE8 url(img/banner-03.jpg) no-repeat bottom center/cover}
+
+/* formulario de registro (mismos controles del celular) */
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 14px;margin:6px 0}.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer}.chk input{margin-top:2px;accent-color:var(--b2)}
+.fold{border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin-top:8px;background:#fff}.fold summary{cursor:pointer;font-weight:500;color:var(--b)}.fold summary b{background:var(--bs);color:var(--b2);border-radius:10px;padding:0 8px;font-size:12px;margin-left:6px}
+.sub{font-size:12px;font-weight:500;color:var(--ink2)}.req{color:var(--p)}.seg{display:inline-flex;gap:0;margin-top:4px}.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.seg button.on{background:var(--b);color:#fff;border-color:var(--b)}
+.stack{display:block}
