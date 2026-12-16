@@ -78,3 +78,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(14,107,168,.35);b
 .lg{border-color:var(--line);box-shadow:0 12px 40px rgba(0,50,80,.10)}.lg h2{font-weight:600;letter-spacing:-.02em}.lg .gs{background:var(--b);color:#fff}.lg .brand{color:var(--b)}
 .err{font-weight:500}
 @media print{.hero{display:none}}
+
+/* menos campos a la vista */
+.ab .adv-box{display:none}.ab.open .adv-box{display:flex}.ab .adv{padding:4px 12px;font-size:12px;color:var(--b2);border-color:#CFE0EC}.ab.open .adv{background:var(--bs)}
+.ab span.adv-box{display:none}.ab.open span.adv-box{display:inline-flex}
+.ab:not(.open) table.zt th:nth-child(n+5):nth-child(-n+9),.ab:not(.open) table.zt td:nth-child(n+5):nth-child(-n+9),.ab:not(.open) table.zt th:nth-child(12),.ab:not(.open) table.zt td:nth-child(12),.ab:not(.open) table.zt th:nth-child(13),.ab:not(.open) table.zt td:nth-child(13){display:none}
+table.zt td .w3{width:240px}table.zt td select{max-width:190px}
